@@ -713,6 +713,221 @@
     }
   }
 
+  // ==================== SWEPT-BLADE WEAPON CONTACT PHYSICS ====================
+  function distSqPointSegmentXZ(px, pz, ax, az, bx, bz) {
+    const abx = bx - ax;
+    const abz = bz - az;
+    const lenSq = abx * abx + abz * abz;
+    if (lenSq <= 0.00001) {
+      const dx = px - ax;
+      const dz = pz - az;
+      return { d2: dx * dx + dz * dz, cx: ax, cz: az };
+    }
+    let t = ((px - ax) * abx + (pz - az) * abz) / lenSq;
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    const cx = ax + abx * t;
+    const cz = az + abz * t;
+    const dx = px - cx;
+    const dz = pz - cz;
+    return { d2: dx * dx + dz * dz, cx, cz };
+  }
+
+  function startActiveSwing(G, opts) {
+    if (!G) return null;
+    G.activeSwings = G.activeSwings || [];
+    const dur = Math.max(0.16, opts.duration || 0.34);
+    const activeStart = opts.activeStart !== undefined ? opts.activeStart : ((Cfg.COMBAT && Cfg.COMBAT.swingActiveStart) || 0.22);
+    const activeEnd = opts.activeEnd !== undefined ? opts.activeEnd : ((Cfg.COMBAT && Cfg.COMBAT.swingActiveEnd) || 0.68);
+    if (opts.rig) {
+      opts.rig.attackDur = dur;
+      opts.rig.attackAnim = 1.0;
+    }
+    const sw = Object.assign({
+      elapsed: 0,
+      duration: dur,
+      activeStart,
+      activeEnd,
+      slashSpawned: false,
+      hitSet: new Set(),
+      prevSeg: null,
+      bladeRadius: 0.38
+    }, opts);
+    G.activeSwings.push(sw);
+    return sw;
+  }
+
+  function startCompanionSwing(G, comp, targetEnemy, dmg) {
+    if (!G || !comp || !comp.rig) return;
+    comp.comboFlip = !comp.comboFlip;
+    const dir = targetEnemy ? targetEnemy.pos.clone().sub(comp.pos).setY(0).normalize() : new THREE.Vector3(0, 0, 1);
+    startActiveSwing(G, {
+      owner: 'ally',
+      attacker: comp,
+      rig: comp.rig,
+      posRef: comp.pos,
+      facing: dir,
+      range: 2.35,
+      dmg,
+      knockForce: 2.8,
+      color: 0x34d399,
+      isCrit: false,
+      duration: 0.3,
+      activeStart: 0.16,
+      activeEnd: 0.72,
+      comboFlip: comp.comboFlip
+    });
+  }
+
+  function testHeroOrAllySwing(G, sw, seg) {
+    const origin = sw.posRef || G.playerPos;
+    const bladeR = sw.bladeRadius || 0.38;
+    const maxR = (sw.range || 2.8) + 0.55;
+    for (let i = G.enemies.length - 1; i >= 0; i--) {
+      const e = G.enemies[i];
+      if (!e || e.hp <= 0 || sw.hitSet.has(e)) continue;
+      const bodyR = Phys.bodyRadius(e) + bladeR;
+      const toE = e.pos.clone().sub(origin).setY(0);
+      const dist = toE.length();
+      if (dist > maxR + bodyR) continue;
+
+      let hit = false;
+      let contactX = e.pos.x;
+      let contactZ = e.pos.z;
+
+      if (seg && sw.prevSeg) {
+        for (let step = 0; step <= 2; step++) {
+          const u = step / 2;
+          const ax = sw.prevSeg.a.x + (seg.a.x - sw.prevSeg.a.x) * u;
+          const az = sw.prevSeg.a.z + (seg.a.z - sw.prevSeg.a.z) * u;
+          const bx = sw.prevSeg.b.x + (seg.b.x - sw.prevSeg.b.x) * u;
+          const bz = sw.prevSeg.b.z + (seg.b.z - sw.prevSeg.b.z) * u;
+          const res = distSqPointSegmentXZ(e.pos.x, e.pos.z, ax, az, bx, bz);
+          if (res.d2 <= bodyR * bodyR) {
+            hit = true;
+            contactX = res.cx;
+            contactZ = res.cz;
+            break;
+          }
+        }
+      } else if (seg) {
+        const res = distSqPointSegmentXZ(e.pos.x, e.pos.z, seg.a.x, seg.a.z, seg.b.x, seg.b.z);
+        if (res.d2 <= bodyR * bodyR) {
+          hit = true;
+          contactX = res.cx;
+          contactZ = res.cz;
+        }
+      }
+
+      // Close-quarters guard check right in front of the hilt
+      if (!hit && dist <= 1.25 + Phys.bodyRadius(e) * 0.55) {
+        const dir = dist > 0.01 ? toE.clone().normalize() : (sw.facing || G.playerFacing);
+        if (dir.dot(sw.facing || G.playerFacing) >= 0.15 || dist < 1.05) {
+          hit = true;
+          contactX = (origin.x + e.pos.x) * 0.5;
+          contactZ = (origin.z + e.pos.z) * 0.5;
+        }
+      }
+
+      if (hit) {
+        sw.hitSet.add(e);
+        const knockDir = dist > 0.01 ? toE.normalize() : (sw.facing || G.playerFacing).clone();
+        const contactPt = new THREE.Vector3(contactX, (e.hopHeight || 0) + 0.9, contactZ);
+        Gfx.spawnHitSpark(contactPt, sw.isCrit ? 0xfacc15 : (sw.color || 0xf97316));
+        const dmgOpts = sw.owner === 'ally' ? { fromAlly: true, noHeroCrit: true, undodgeable: true } : undefined;
+        damageEnemy(G, e, sw.dmg, knockDir, sw.knockForce || 5, !!sw.isCrit, 0, dmgOpts);
+        if (sw.owner === 'player') {
+          addShake(G, sw.shake || 0.12);
+        }
+      }
+    }
+  }
+
+  function testEnemySwing(G, sw, seg) {
+    const e = sw.attacker;
+    if (!e || e.hp <= 0 || sw.hitSet.has('player') || G.iFrames > 0) return;
+    const jumped = (G.hopHeight || 0) > Cfg.PHYSICS.jumpClearHeight;
+    if (jumped) return;
+
+    const pR = Cfg.PHYSICS.playerRadius + (sw.bladeRadius || 0.36);
+    let hit = false;
+    if (seg && sw.prevSeg) {
+      for (let step = 0; step <= 2; step++) {
+        const u = step / 2;
+        const ax = sw.prevSeg.a.x + (seg.a.x - sw.prevSeg.a.x) * u;
+        const az = sw.prevSeg.a.z + (seg.a.z - sw.prevSeg.a.z) * u;
+        const bx = sw.prevSeg.b.x + (seg.b.x - sw.prevSeg.b.x) * u;
+        const bz = sw.prevSeg.b.z + (seg.b.z - sw.prevSeg.b.z) * u;
+        const res = distSqPointSegmentXZ(G.playerPos.x, G.playerPos.z, ax, az, bx, bz);
+        if (res.d2 <= pR * pR) { hit = true; break; }
+      }
+    } else if (seg) {
+      const res = distSqPointSegmentXZ(G.playerPos.x, G.playerPos.z, seg.a.x, seg.a.z, seg.b.x, seg.b.z);
+      if (res.d2 <= pR * pR) hit = true;
+    }
+
+    if (!hit && sw.isHeavySlam && sw.strikePos) {
+      const dPlayer = Math.hypot(G.playerPos.x - sw.strikePos.x, G.playerPos.z - sw.strikePos.z);
+      if (dPlayer <= (sw.slamRadius || 2.15) * 0.88 + Cfg.PHYSICS.playerRadius * 0.7) hit = true;
+    }
+
+    if (!hit) return;
+    sw.hitSet.add('player');
+    const dir = G.playerPos.clone().sub(e.pos).setY(0);
+    if (dir.lengthSq() > 0.001) dir.normalize();
+    else dir.set(0, 0, 1);
+
+    if (resolveMonsterAttack(G, e, sw.dmg || e.dmg, dir)) {
+      const isBrute = e.archetype === 'brute';
+      const bleedProb = (e.affix && e.affix.id === 'sanguinario') ? 1.0 : (e.isBoss ? 0.38 : 0.25);
+      if (Math.random() < bleedProb) {
+        G.status.bleed = Math.max(G.status.bleed || 0, 4.5);
+      }
+      if (e.affix && e.affix.id === 'toxico') {
+        G.status.poison = Math.max(G.status.poison || 0, 3.5);
+      }
+      if (e.archetype === 'vampire') {
+        e.hp = Math.min(e.maxHp, e.hp + 2);
+        hooks.showFloatText(e.pos, '+2 Drenaje', '#fb7185');
+      }
+      if (e.archetype === 'zombie' && Math.random() < 0.3) {
+        G.status.poison = Math.max(G.status.poison || 0, 2.5);
+      }
+      Phys.applyKnockbackToPlayer(G, dir.x, dir.z, e.isBoss || isBrute ? 9.2 : 5.5);
+      addShake(G, e.isBoss || isBrute ? 0.35 : 0.2);
+    }
+  }
+
+  function updateActiveSwings(G, dt) {
+    if (!G || !G.activeSwings || !G.activeSwings.length) return;
+    for (let i = G.activeSwings.length - 1; i >= 0; i--) {
+      const sw = G.activeSwings[i];
+      sw.elapsed += dt;
+      const p = Math.min(1, sw.elapsed / sw.duration);
+      const rig = sw.rig;
+      const seg = rig ? Gfx.getWeaponWorldSegment(rig, sw.range) : null;
+
+      if (p >= sw.activeStart && p <= sw.activeEnd) {
+        if (!sw.slashSpawned) {
+          sw.slashSpawned = true;
+          const basePos = sw.posRef || (sw.attacker ? sw.attacker.pos : G.playerPos);
+          const ang = sw.facing ? Math.atan2(sw.facing.x, sw.facing.z) : (rig ? rig.root.rotation.y : 0);
+          Gfx.spawnSlashArc(basePos, ang, (sw.range || 2.6) * 0.92, sw.color || 0xf97316, !!sw.comboFlip);
+          if (sw.isHeavySlam && sw.strikePos) {
+            Gfx.spawnShockwaveRing(sw.strikePos, sw.slamRadius || 2.3, sw.color || 0xf97316, 0.24);
+          }
+        }
+        if (sw.owner === 'enemy') testEnemySwing(G, sw, seg);
+        else testHeroOrAllySwing(G, sw, seg);
+      }
+
+      if (seg) sw.prevSeg = { a: seg.a.clone(), b: seg.b.clone() };
+      if (sw.elapsed >= sw.duration) {
+        G.activeSwings.splice(i, 1);
+      }
+    }
+  }
+
   // ==================== PLAYER COMBAT ACTIONS ====================
   function meleeArcHit(G, range, arcDeg, dmg, knockForce, color, isCrit) {
     const minCos = Math.cos(((arcDeg * 0.5) * Math.PI) / 180);
@@ -836,7 +1051,19 @@
           hooks.healPlayer(2);
           hooks.logMsg('El Sin Maestro recuerda una cura que no le enseñaron.');
         } else {
-          meleeArcHit(G, 2.8, 110, Math.round(baseDmg * 1.3), 6, 0xf97316, false);
+          startActiveSwing(G, {
+            owner: 'player',
+            rig: G.playerRig,
+            posRef: G.playerPos,
+            facing: G.playerFacing.clone(),
+            range: 2.8,
+            dmg: Math.round(baseDmg * 1.3),
+            knockForce: 6,
+            color: 0xf97316,
+            isCrit: false,
+            duration: 0.28,
+            comboFlip: (G.comboStep % 2) === 1
+          });
           hooks.logMsg('El Sin Maestro improvisa un tajo.');
         }
         hooks.updateHUD();
@@ -864,7 +1091,20 @@
       if (cls.id === 'centinela') {
         Aud.SFX.heavySlam();
         G.iFrames = Math.max(G.iFrames, 0.45);
-        meleeArcHit(G, 3.4, 120, Math.round(baseDmg * 1.4), 10, 0xfde68a, false);
+        startActiveSwing(G, {
+          owner: 'player',
+          rig: G.playerRig,
+          posRef: G.playerPos,
+          facing: G.playerFacing.clone(),
+          range: 3.45,
+          dmg: Math.round(baseDmg * 1.4),
+          knockForce: 10,
+          color: 0xfde68a,
+          isCrit: false,
+          duration: 0.36,
+          shake: 0.16,
+          comboFlip: false
+        });
         hooks.updateHUD();
         return;
       }
@@ -874,7 +1114,19 @@
           const e = G.enemies[i];
           if (e.pos.distanceTo(G.playerPos) <= 6 && (e.archetype === 'zombie' || e.archetype === 'vampire' || e.isElite)) e.slowTimer = Math.max(e.slowTimer || 0, 2.4);
         }
-        meleeArcHit(G, 3.2, 110, baseDmg, 5, 0xe2e8f0, false);
+        startActiveSwing(G, {
+          owner: 'player',
+          rig: G.playerRig,
+          posRef: G.playerPos,
+          facing: G.playerFacing.clone(),
+          range: 3.2,
+          dmg: baseDmg,
+          knockForce: 5,
+          color: 0xe2e8f0,
+          isCrit: false,
+          duration: 0.3,
+          comboFlip: (G.comboStep % 2) === 1
+        });
         hooks.updateHUD();
         return;
       }
@@ -968,15 +1220,27 @@
     if (G.attackCd > 0) return;
     G.attackCd = cls.attackCd || 0.38;
     G.comboStep = (G.comboStep + 1) % 3;
-    if (G.playerRig) G.playerRig.attackAnim = 1.0;
+    const wepReach = (!isOv && G.equipment && G.equipment.weapon && G.equipment.weapon.reach) || 0;
 
     if (G.beastForm && Cfg.SHAPE) {
       Aud.SFX.slash();
       const lunge = Phys.resolveWalkablePosition(G, G.playerPos, G.playerPos.clone().addScaledVector(G.playerFacing, 0.55), 0.48, true);
       G.playerPos.x = lunge.x;
       G.playerPos.z = lunge.z;
-      const hits = meleeArcHit(G, Cfg.SHAPE.beastRange, Cfg.SHAPE.beastArc, baseDmg, 8, 0xf97316, false);
-      if (hits > 0) addShake(G, 0.16);
+      startActiveSwing(G, {
+        owner: 'player',
+        rig: G.playerRig,
+        posRef: G.playerPos,
+        facing: G.playerFacing.clone(),
+        range: Cfg.SHAPE.beastRange,
+        dmg: baseDmg,
+        knockForce: 8,
+        color: 0xf97316,
+        isCrit: false,
+        duration: 0.3,
+        shake: 0.16,
+        comboFlip: (G.comboStep % 2) === 1
+      });
       hooks.updateHUD();
       return;
     }
@@ -993,13 +1257,39 @@
       );
       G.playerPos.x = lunge.x;
       G.playerPos.z = lunge.z;
-      const hits = meleeArcHit(G, cls.range, cls.arcDeg, baseDmg, cls.knockback, cls.color || cls.avatarColor, false);
-      if (hits > 0) addShake(G, 0.14);
+      const effRange = Math.max(cls.range || 3.2, wepReach + 0.45);
+      startActiveSwing(G, {
+        owner: 'player',
+        rig: G.playerRig,
+        posRef: G.playerPos,
+        facing: G.playerFacing.clone(),
+        range: effRange,
+        dmg: baseDmg,
+        knockForce: cls.knockback,
+        color: cls.color || cls.avatarColor,
+        isCrit: false,
+        duration: cls.attackType === 'colossus_slam' ? 0.42 : 0.34,
+        shake: 0.14,
+        comboFlip: (G.comboStep % 2) === 1
+      });
     } else if (cls.attackType === 'dagger') {
       Aud.SFX.dagger();
       const isThird = G.comboStep === 2;
-      const hits = meleeArcHit(G, cls.range, cls.arcDeg, isThird ? Math.round(baseDmg * 1.25) : baseDmg, cls.knockback, 0x38bdf8, isThird);
-      if (hits > 0) addShake(G, 0.08);
+      const effRange = Math.max(cls.range || 2.8, wepReach + 0.35);
+      startActiveSwing(G, {
+        owner: 'player',
+        rig: G.playerRig,
+        posRef: G.playerPos,
+        facing: G.playerFacing.clone(),
+        range: effRange,
+        dmg: isThird ? Math.round(baseDmg * 1.25) : baseDmg,
+        knockForce: cls.knockback,
+        color: cls.color || 0x38bdf8,
+        isCrit: isThird,
+        duration: 0.24,
+        shake: 0.08,
+        comboFlip: (G.comboStep % 2) === 1
+      });
       if (isThird) {
         spawnProjectile(G, {
           fromPlayer: true,
@@ -1014,7 +1304,14 @@
           kind: 'knife'
         });
       }
-    } else if (cls.attackType === 'arcane_bolt') {
+    } else {
+      if (G.playerRig) {
+        G.playerRig.attackDur = Math.min(0.38, cls.attackCd || 0.36);
+        G.playerRig.attackAnim = 1.0;
+      }
+    }
+
+    if (cls.attackType === 'arcane_bolt') {
       Aud.SFX.magicBolt();
       spawnProjectile(G, {
         fromPlayer: true,
@@ -1143,7 +1440,7 @@
       // Boss stays on guard inside bossRoom until engaged
       if (e.isBoss && G.floor < 4 && !e.engaged) {
         if (e.rig) {
-          e.rig.root.position.copy(e.pos);
+          e.rig.root.position.set(e.pos.x, e.hopHeight || 0, e.pos.z);
           e.rig.root.rotation.y = e.rotY;
           Gfx.updateEntityAnimation(e.rig, 0, dt, {});
         }
@@ -1341,29 +1638,23 @@
             onComplete: () => {
               if (e.hp <= 0 || !G.running) return;
               Aud.SFX[isBrute || e.isBoss ? 'heavySlam' : 'slash']();
-              Gfx.spawnShockwaveRing(strikePos, hitRad, tCol, 0.24);
-              const dPlayer = Math.hypot(G.playerPos.x - strikePos.x, G.playerPos.z - strikePos.z);
-              const jumped = (G.hopHeight || 0) > Cfg.PHYSICS.jumpClearHeight;
-              if (!jumped && dPlayer <= hitRad + Cfg.PHYSICS.playerRadius && G.iFrames <= 0) {
-                if (resolveMonsterAttack(G, e, e.dmg, dirToP)) {
-                  const bleedProb = (e.affix && e.affix.id === 'sanguinario') ? 1.0 : (e.isBoss ? 0.38 : 0.25);
-                  if (Math.random() < bleedProb) {
-                    G.status.bleed = Math.max(G.status.bleed || 0, 4.5);
-                  }
-                  if (e.affix && e.affix.id === 'toxico') {
-                    G.status.poison = Math.max(G.status.poison || 0, 3.5);
-                  }
-                  if (e.archetype === 'vampire') {
-                    e.hp = Math.min(e.maxHp, e.hp + 2);
-                    hooks.showFloatText(e.pos, '+2 Drenaje', '#fb7185');
-                  }
-                  if (e.archetype === 'zombie' && Math.random() < 0.3) {
-                    G.status.poison = Math.max(G.status.poison || 0, 2.5);
-                  }
-                  Phys.applyKnockbackToPlayer(G, dirToP.x, dirToP.z, e.isBoss || isBrute ? 9.2 : 5.5);
-                  addShake(G, e.isBoss || isBrute ? 0.35 : 0.2);
-                }
-              }
+              startActiveSwing(G, {
+                owner: 'enemy',
+                attacker: e,
+                rig: e.rig,
+                posRef: e.pos,
+                facing: dirToP.clone(),
+                range: hitRad,
+                dmg: e.dmg,
+                color: tCol,
+                duration: isBrute || e.isBoss ? 0.36 : 0.3,
+                activeStart: 0.1,
+                activeEnd: 0.78,
+                isHeavySlam: isBrute || e.isBoss,
+                slamRadius: hitRad,
+                strikePos: strikePos.clone(),
+                bladeRadius: e.isBoss ? 0.52 : 0.4
+              });
             }
           });
         } else if ((e.archetype === 'acolyte' || e.archetype === 'tejedor') && dist < 4.5) {
@@ -1761,6 +2052,9 @@
     computeDamage,
     damageEnemy,
     performAttack,
+    startActiveSwing,
+    startCompanionSwing,
+    updateActiveSwings,
     castOffensivePotion,
     spawnProjectile,
     updateProjectilesAndHazards,

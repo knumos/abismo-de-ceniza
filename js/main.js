@@ -43,6 +43,14 @@
     };
     return `<svg class="gear-svg" viewBox="0 0 32 32" fill="${color}" stroke="${color}">${shapes[s] || shapes.saber}</svg>`;
   }
+
+  function heroPaperDollSvg(state) {
+    const cls = state.heroClass;
+    if (window.Abismo.Art && cls) {
+      return window.Abismo.Art.renderCardArt('hero', state.beastForm ? 'bestia_ceniza' : cls.id);
+    }
+    return '';
+  }
   let selectedOverlordIdx = 0;
   let selectedAvatarIdx = 0;
   let animFrameId = null;
@@ -107,6 +115,8 @@
     cameraShake: 0,
     fallingInPit: false,
     pitFallTimer: 0,
+    landSquash: 0,
+    activeSwings: [],
     avatarHp: 58,
     avatarMaxHp: 58,
 
@@ -273,6 +283,8 @@
         <li>Mascota: ${G.pet ? G.pet.def.name : 'Ninguna'}</li>
       `;
     }
+    const heroSvg = document.getElementById('doll-hero-svg');
+    if (heroSvg) heroSvg.innerHTML = heroPaperDollSvg(G);
     document.querySelectorAll('#doll-figure .doll-slot').forEach((el) => {
       const it = G.equipment && G.equipment[el.dataset.slot];
       el.innerHTML = (it ? gearSvg(it) : '') + `<span>${it ? it.name : 'Vacío'}</span>`;
@@ -572,13 +584,15 @@
       stalker: [floorNum === 2 ? 0x16a34a : (floorNum === 3 ? 0x7c3aed : 0xef4444), floorNum === 2 ? 0x86efac : 0xfca5a5]
     };
     const [baseCol, baseAcc] = archColors[arch.id] || archColors.stalker;
-    const col = affix ? affix.color : baseCol;
-    const accent = affix ? 0xfef08a : baseAcc;
-    const scale = arch.scale * (affix ? affix.scaleMul : 1.0) * (eliteDef ? 1.18 : 1);
+    const col = (!isLegacyBool && opts && opts.colorOverride) ? opts.colorOverride : (affix ? affix.color : baseCol);
+    const accent = (!isLegacyBool && opts && opts.accentOverride) ? opts.accentOverride : (affix ? 0xfef08a : baseAcc);
+    const modelId = (!isLegacyBool && opts && opts.modelOverride) ? opts.modelOverride : arch.id;
+    const scaleMul = (!isLegacyBool && opts && opts.scaleMul) ? opts.scaleMul : 1.0;
+    const scale = arch.scale * scaleMul * (affix ? affix.scaleMul : 1.0) * (eliteDef ? 1.18 : 1);
 
     const rig = Gfx.createEntityRig({
       kind: 'enemy',
-      archetype: arch.id,
+      archetype: modelId,
       color: col,
       accent,
       scale,
@@ -638,7 +652,7 @@
         name: 'Los Restos del Caído',
         color: 0x7f1d1d,
         accent: 0xfde68a,
-        model: 'boss3',
+        model: 'boss_champion',
         mechanic: 'ciclo',
         tierHp: [36, 52, 74, 98],
         tierDmg: [3, 4, 5, 7]
@@ -745,6 +759,8 @@
     G.fallingInPit = false;
     G.hopHeight = 0;
     G.hopVelY = 0;
+    G.landSquash = 0;
+    G.activeSwings = [];
     G.activeTrap = null;
     const evBanner = document.getElementById('event-banner');
     if (evBanner) evBanner.classList.add('hidden');
@@ -818,45 +834,65 @@
     Gfx.getWorldGroup().add(rig.root);
     const pos = G.playerPos.clone().add(new THREE.Vector3(-1.4, 0, 1.2));
     rig.root.position.copy(pos);
-    G.companion = { rig, classId: ally.id, name: ally.name, pos, cd: 0.6 };
+    G.companion = { rig, classId: ally.id, name: ally.name, pos, rotY: 0, cd: 0.6, comboFlip: false };
     logMsg(`Compañero de grupo: ${ally.name}. Su oficio abre los sellos de esa clase.`);
   }
 
   function updateCompanion(dt) {
     const c = G.companion;
     if (!c || !c.rig) return;
-    const goal = new THREE.Vector3(G.playerPos.x - 1.35, 0, G.playerPos.z + 1.15);
-    const step = goal.clone().sub(c.pos);
-    if (step.length() > 0.2) {
-      step.setLength(Math.min(step.length(), 4.2 * dt));
+
+    let nearest = null;
+    let best = 4.2;
+    for (let i = 0; i < G.enemies.length; i++) {
+      const e = G.enemies[i];
+      if (!e || e.hp <= 0) continue;
+      const d = e.pos.distanceTo(c.pos);
+      if (d < best) { best = d; nearest = e; }
+    }
+
+    const goal = (nearest && best > 1.75)
+      ? nearest.pos.clone()
+      : new THREE.Vector3(G.playerPos.x - 1.35, 0, G.playerPos.z + 1.15);
+    const step = goal.sub(c.pos);
+    step.y = 0;
+    let moveSpd = 0;
+    if (step.length() > 0.24) {
+      const want = Math.min(step.length(), 4.8 * dt);
+      moveSpd = want / Math.max(0.001, dt);
+      step.setLength(want);
       const next = c.pos.clone().add(step);
       const res = Phys.resolveWalkablePosition(G, c.pos, next, 0.4, false);
       c.pos.x = res.x;
       c.pos.z = res.z;
     }
+
+    const lookVec = nearest ? nearest.pos.clone().sub(c.pos) : (moveSpd > 0.3 ? step : G.playerPos.clone().sub(c.pos));
+    lookVec.y = 0;
+    if (lookVec.lengthSq() > 0.01) {
+      const targetYaw = Math.atan2(lookVec.x, lookVec.z);
+      c.rotY = Phys.lerpAngle(c.rotY || 0, targetYaw, dt * 14);
+    }
     c.rig.root.position.set(c.pos.x, 0, c.pos.z);
-    const face = G.playerPos.clone().sub(c.pos);
-    if (face.lengthSq() > 0.04) c.rig.root.rotation.y = Math.atan2(face.x, face.z);
+    c.rig.root.rotation.y = c.rotY || 0;
+    Gfx.updateEntityAnimation(c.rig, moveSpd, dt, { comboFlip: !!c.comboFlip });
+
     c.cd -= dt;
     if (c.cd > 0) return;
-    let nearest = null;
-    let best = 3.3;
-    for (let i = 0; i < G.enemies.length; i++) {
-      const e = G.enemies[i];
-      const d = e.pos.distanceTo(c.pos);
-      if (d < best) { best = d; nearest = e; }
-    }
-    if (nearest) {
+    if (nearest && best <= 2.65) {
       c.cd = (Cfg.CLASS && Cfg.CLASS.companionInterval) || 1.4;
-      const kd = nearest.pos.clone().sub(c.pos).setY(0);
-      if (kd.lengthSq() > 0.001) kd.normalize();
-      Cmb.damageEnemy(G, nearest, (Cfg.CLASS && Cfg.CLASS.companionDamage) || 3, kd, 2.5, false, 0, { fromAlly: true, noHeroCrit: true, undodgeable: true });
-      if (c.rig) c.rig.attackAnim = 1;
+      const dmg = (Cfg.CLASS && Cfg.CLASS.companionDamage) || 3;
+      if (Cmb.startCompanionSwing) {
+        Cmb.startCompanionSwing(G, c, nearest, dmg);
+      } else {
+        const kd = nearest.pos.clone().sub(c.pos).setY(0).normalize();
+        Cmb.damageEnemy(G, nearest, dmg, kd, 2.5, false, 0, { fromAlly: true, noHeroCrit: true, undodgeable: true });
+      }
     } else if (c.classId === 'boticaria' && G.hp < G.maxHp) {
       c.cd = 5;
       healPlayer((Cfg.CLASS && Cfg.CLASS.companionHeal) || 2);
     } else {
-      c.cd = 0.35;
+      c.cd = 0.25;
     }
   }
 
@@ -883,15 +919,35 @@
     const p = G.pet;
     if (!p || !p.mesh) return;
     if (p.cd > 0) p.cd -= dt;
+    const t = performance.now() / 1000;
     const goal = new THREE.Vector3(G.playerPos.x + 1.05, 0, G.playerPos.z + 0.85);
     const step = goal.clone().sub(p.pos);
-    if (step.length() > 0.15) {
-      step.setLength(Math.min(step.length(), 5.2 * dt));
+    const dist = step.length();
+    if (dist > 0.15) {
+      step.setLength(Math.min(dist, 5.2 * dt));
       p.pos.add(step);
+      p.mesh.rotation.y = Phys.lerpAngle(p.mesh.rotation.y, Math.atan2(step.x, step.z), dt * 10);
     }
-    const bob = p.id === 'polilla' ? 0.65 + Math.sin(performance.now() / 180) * 0.12 : 0;
-    p.mesh.position.set(p.pos.x, bob, p.pos.z);
-    if (p.id === 'polilla') p.mesh.rotation.y += dt * 2;
+    const ud = p.mesh.userData || {};
+    if (p.id === 'polilla') {
+      p.mesh.position.set(p.pos.x, 0.65 + Math.sin(t * 5.2) * 0.14, p.pos.z);
+      const flap = Math.sin(t * 18) * 0.65;
+      if (ud.wingL) ud.wingL.rotation.z = flap;
+      if (ud.wingR) ud.wingR.rotation.z = -flap;
+    } else if (p.id === 'larva') {
+      p.mesh.position.set(p.pos.x, 0, p.pos.z);
+      if (ud.segments) {
+        ud.segments.forEach((seg, idx) => {
+          seg.position.y = 0.16 + Math.abs(Math.sin(t * 7 + idx * 0.9)) * 0.06;
+        });
+      }
+    } else {
+      p.mesh.position.set(p.pos.x, Math.abs(Math.sin(t * 6.5)) * 0.12, p.pos.z);
+      if (ud.flame) {
+        ud.flame.rotation.y += dt * 4.0;
+        ud.flame.scale.setScalar(0.92 + Math.sin(t * 11) * 0.12);
+      }
+    }
   }
 
   function usePet() {
@@ -1736,6 +1792,14 @@
     G.paused = true;
     const dTray = document.getElementById('dice-tray');
     if (dTray) dTray.classList.add('hidden');
+    const artBanner = document.getElementById('chronicle-art-banner');
+    if (artBanner && window.Abismo.Art) {
+      const pickedArt = window.Abismo.Art.pickEncounterArt(kicker, title);
+      artBanner.innerHTML = `${pickedArt.svg}<div class="mr-seal" style="background:${pickedArt.seal.bg};border-color:${pickedArt.seal.border}">${pickedArt.seal.glyph}</div>`;
+      artBanner.classList.remove('hidden');
+    } else if (artBanner) {
+      artBanner.classList.add('hidden');
+    }
     document.getElementById('chronicle-kicker').textContent = kicker;
     document.getElementById('chronicle-title').textContent = title;
     document.getElementById('chronicle-desc').textContent = desc;
@@ -2306,7 +2370,12 @@
     const aura = Lore().auraById(G.torment.auraId);
     const step = G.torment.step;
     const pos = G.playerPos.clone().add(new THREE.Vector3(2.1, 0, -0.4));
-    spawnEnemyEntity(pos, G.floor, { archetype: 'acolyte' });
+    spawnEnemyEntity(pos, G.floor, {
+      archetype: 'acolyte',
+      modelOverride: 'ghost',
+      colorOverride: 0x38bdf8,
+      accentOverride: 0xe0f2fe
+    });
     const e = G.enemies[G.enemies.length - 1];
     const T = Cfg.TORMENT;
     const party = 1 + ((G.partySize || 1) - 1) * (T.partyHp || 0.4);
@@ -2329,7 +2398,11 @@
     const tier = Math.max(0, Math.min(3, (G.floor || 1) - 1));
     const party = 1 + ((G.partySize || 1) - 1) * (T.partyHp || 0.4);
     const pos = G.playerPos.clone().add(new THREE.Vector3(-2.2, 0, 0.2));
-    spawnEnemyEntity(pos, G.floor, { archetype: 'brute' });
+    spawnEnemyEntity(pos, G.floor, {
+      archetype: 'brute',
+      modelOverride: 'tor_' + t.id,
+      scaleMul: 1.28
+    });
     const e = G.enemies[G.enemies.length - 1];
     e.hp = e.maxHp = Math.round(T.bossHp[tier] * party);
     e.dmg = T.bossDmg[tier];
@@ -3166,6 +3239,25 @@
     setSlotEl('slot-armor', G.equipment.armor, 'Base');
     setSlotEl('slot-relic', G.equipment.relic, 'Vacío');
     setSlotEl('slot-amulet', G.equipment.amulet, 'Vacío');
+    const pdPanel = document.getElementById('hud-paperdoll');
+    if (pdPanel) {
+      pdPanel.classList.toggle('invisible', isOvTactical);
+      const pdCls = document.getElementById('hud-pd-class');
+      if (pdCls) pdCls.textContent = isOvAvatar ? G.overlordType.avatarName : (G.beastForm ? 'Forma de Hollín' : G.heroClass.name);
+      const pdSvg = document.getElementById('hud-doll-svg');
+      if (pdSvg) pdSvg.innerHTML = heroPaperDollSvg(G);
+      setSlotEl('hud-pd-weapon', G.equipment.weapon, 'Base');
+      setSlotEl('hud-pd-armor', G.equipment.armor, 'Base');
+      setSlotEl('hud-pd-amulet', G.equipment.amulet, 'Vacío');
+      setSlotEl('hud-pd-relic', G.equipment.relic, 'Vacío');
+      const pdStats = document.getElementById('hud-pd-stats');
+      if (pdStats) {
+        const dmg = Cmb.totalHeroDmg(G);
+        const arm = Cmb.totalHeroArmor(G);
+        const reach = (G.equipment.weapon && G.equipment.weapon.reach) ? G.equipment.weapon.reach.toFixed(1) : ((G.heroClass.range || 2.8).toFixed(1));
+        pdStats.innerHTML = `<span>Atq <strong>${dmg}</strong></span><span>Arm <strong>${arm}</strong></span><span>Alc <strong>${reach}m</strong></span>`;
+      }
+    }
     const formEl = document.getElementById('hud-form');
     if (formEl) formEl.textContent = G.beastForm ? 'Hollín' : (G.heroClass && G.heroClass.id === 'pielcambiante' ? 'Piel' : '—');
     const patronEl = document.getElementById('hud-patron');
@@ -3237,6 +3329,8 @@
       document.getElementById('boss-name-label').textContent = G.boss.name;
       document.getElementById('boss-hp-text').textContent = `${G.boss.hp} / ${G.boss.maxHp}`;
       document.getElementById('boss-hp-fill').style.width = `${(G.boss.hp / G.boss.maxHp) * 100}%`;
+      const bp = document.getElementById('boss-portrait');
+      if (bp && window.Abismo.Art) bp.innerHTML = window.Abismo.Art.renderCardArt('boss', G.boss.bossId || 'alcaide');
     } else {
       bWrap.classList.add('hidden');
     }
@@ -3389,6 +3483,42 @@
   // ==================== MAIN LOOP ====================
   let lastTime = 0;
   let elapsedTotal = 0;
+  let _ringProj = null;
+
+  function updateDiegeticRing(cam) {
+    const ringEl = document.getElementById('diegetic-ring');
+    if (!ringEl || !cam || !G.running || G.paused || G.hp <= 0 || (G.mode === 'overlord' && G.overlordPhase === 'tactical')) {
+      if (ringEl) ringEl.classList.add('hidden');
+      return;
+    }
+    if (!_ringProj) _ringProj = new THREE.Vector3();
+    _ringProj.set(G.playerPos.x, (G.playerPos.y || 0) + 1.45, G.playerPos.z);
+    _ringProj.project(cam);
+    if (_ringProj.z > 1) {
+      ringEl.classList.add('hidden');
+      return;
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const sx = (_ringProj.x * 0.5 + 0.5) * w + 38;
+    const sy = (-_ringProj.y * 0.5 + 0.5) * h - 10;
+    ringEl.classList.remove('hidden');
+    ringEl.style.left = `${sx.toFixed(1)}px`;
+    ringEl.style.top = `${sy.toFixed(1)}px`;
+
+    const hpRatio = Math.max(0, Math.min(1, G.hp / Math.max(1, G.maxHp)));
+    const stamRatio = Math.max(0, Math.min(1, 1 - (G.dashCd || 0) / 1.05));
+    const maxArc = 67;
+    const hpArc = (hpRatio * maxArc).toFixed(1);
+    const stamArc = (stamRatio * maxArc).toFixed(1);
+    const hpEl = document.getElementById('ring-hp');
+    const stamEl = document.getElementById('ring-stam');
+    if (hpEl) hpEl.setAttribute('stroke-dasharray', `${hpArc} 151`);
+    if (stamEl) {
+      stamEl.setAttribute('stroke-dasharray', `${stamArc} 151`);
+      stamEl.setAttribute('stroke', stamRatio >= 0.99 ? '#84cc16' : '#ca8a04');
+    }
+  }
 
   function closeTopModal() {
     const order = ['codice-modal', 'reward-modal', 'doll-modal', 'stash-modal', 'p2p-modal', 'chronicle-modal', 'end-modal'];
@@ -3565,16 +3695,38 @@
       }
     }
 
-    // Trampas: el barrido del paso (y del dash) cuenta, no hace falta quedarse quieto.
-    if (G.floor < 4 && !G.fallingInPit && (G.hopHeight || 0) < Cfg.PHYSICS.jumpClearHeight) {
+    // Trampas: armado mecánico breve (0.26s) para permitir esquivar con dash o salto con reflejos.
+    if (G.floor < 4 && !G.fallingInPit && G.traps) {
       const from = G.prevTrapPos || G.playerPos;
       for (const tr of G.traps) {
+        if (tr.arming > 0) {
+          tr.arming -= dt;
+          if (tr.arming <= 0) {
+            tr.arming = 0;
+            const dNow = Math.hypot(G.playerPos.x - tr.pos.x, G.playerPos.z - tr.pos.z);
+            const cleared = (G.hopHeight || 0) >= Cfg.PHYSICS.jumpClearHeight || G.dashTime > 0;
+            if (!cleared && dNow <= (tr.radius || 0.92) + 0.28) {
+              springTrap(tr);
+            } else {
+              tr.triggered = true;
+              tr.cooldown = 2.4;
+              if (Wld.updateTrapVisuals) Wld.updateTrapVisuals(G);
+              Aud.SFX.trapOpen();
+              Gfx.spawnBurst(tr.pos, tr.color || 0xf97316, 10, { speed: 5, up: 3 });
+              showFloatText(tr.pos, '¡Esquivada!', '#86efac');
+            }
+          }
+          continue;
+        }
         if (tr.triggered || tr.cooldown > 0) {
           if (tr.cooldown > 0) tr.cooldown = Math.max(0, tr.cooldown - dt);
           continue;
         }
-        if (segmentHits(from, G.playerPos, tr.pos, tr.radius || 0.92)) {
-          springTrap(tr);
+        if ((G.hopHeight || 0) < Cfg.PHYSICS.jumpClearHeight && segmentHits(from, G.playerPos, tr.pos, tr.radius || 0.92)) {
+          tr.arming = 0.26;
+          tr.revealed = true;
+          if (Wld.updateTrapVisuals) Wld.updateTrapVisuals(G);
+          showFloatText(tr.pos, '¡Clic!', '#fbbf24');
           break;
         }
       }
@@ -3637,6 +3789,7 @@
       }
     }
     Cmb.updateEnemiesAI(G, dt);
+    if (Cmb.updateActiveSwings) Cmb.updateActiveSwings(G, dt);
     Phys.resolveEntityCollisions(G, dt);
     Cmb.updateProjectilesAndHazards(G, dt);
     Cmb.updateTelegraphs(G, dt);
@@ -3650,14 +3803,15 @@
     const sz = (Math.random() - 0.5) * G.cameraShake * 1.1;
 
     if (G.mode === 'overlord' && G.overlordPhase === 'tactical') {
-      cam.position.lerp(new THREE.Vector3(G.playerPos.x + 2 + sx, 24, G.playerPos.z + 12 + sz), 0.08);
+      cam.position.lerp(new THREE.Vector3(G.playerPos.x + 2 + sx, 22, G.playerPos.z + 11 + sz), 0.08);
       cam.lookAt(G.playerPos.x, 0, G.playerPos.z);
     } else {
-      const lookY = G.fallingInPit ? Math.max(-4, G.playerPos.y) : 0.6;
-      cam.position.lerp(new THREE.Vector3(G.playerPos.x + sx, 13.8, G.playerPos.z + 11.8 + sz), 0.13);
+      const lookY = G.fallingInPit ? Math.max(-4, G.playerPos.y) : 0.85;
+      cam.position.lerp(new THREE.Vector3(G.playerPos.x + sx, 10.6, G.playerPos.z + 9.1 + sz), 0.13);
       cam.lookAt(G.playerPos.x, lookY, G.playerPos.z);
     }
 
+    updateDiegeticRing(cam);
     updateCooldownOverlays();
     drawMinimap();
     Gfx.renderFrame();
@@ -3688,6 +3842,10 @@
 
   function startGame() {
     Aud.ensureAudio();
+    if (rewardTimer) { clearInterval(rewardTimer); rewardTimer = null; }
+    pendingReward = null;
+    const rewardModal = document.getElementById('reward-modal');
+    if (rewardModal) rewardModal.classList.add('hidden');
     const seedInput = document.getElementById('input-run-seed');
     const rawSeed = seedInput ? seedInput.value.trim().toUpperCase() : '';
     G.runSeedStr = rawSeed || Cfg.randomSeedCode();
@@ -3805,6 +3963,8 @@
 
   function endGame(victory, title, desc, savedGear = null) {
     G.running = false;
+    if (rewardTimer) { clearInterval(rewardTimer); rewardTimer = null; }
+    pendingReward = null;
     Inp.setTouchControlsVisible(false);
     document.getElementById('boss-bar-wrap').classList.add('hidden');
     const evBanner = document.getElementById('event-banner');
@@ -3826,21 +3986,35 @@
 
   // ==================== UI INITIALIZATION ====================
   function renderSelectionCards() {
+    const Art = window.Abismo.Art;
     const hGrid = document.getElementById('hero-cards-grid');
     hGrid.innerHTML = '';
     Cfg.HERO_CLASSES.forEach((hc, idx) => {
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `text-left p-3 rounded-lg border btn-dark ${idx === selectedHeroIdx ? 'selected-card' : ''}`;
+      const seal = Art ? Art.getSealInfo('hero', hc.id) : { bg: '#47647a', border: '#c9a25a', glyph: '⚔' };
+      const artSvg = Art ? Art.renderCardArt('hero', hc.id) : '';
+      card.className = `text-left mr-card ${idx === selectedHeroIdx ? 'selected-card' : ''}`;
       card.innerHTML = `
-        <div class="flex items-center justify-between mb-1">
-          <span class="font-display font-bold text-sm text-white">${hc.name}</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-orange-300 font-semibold">${hc.role}</span>
+        <div class="mr-card-art">
+          ${artSvg}
+          <div class="mr-seal" style="background:${seal.bg};border-color:${seal.border}">${seal.glyph}</div>
         </div>
-        <div class="text-[11px] text-slate-300 mb-1">Vida ${hc.hp} · Arm ${hc.armor} · Raciones ${hc.food} · Oro ${hc.gold}</div>
-        <div class="text-[11px] text-amber-200"><strong>${hc.skillName}:</strong> ${hc.skillDesc}</div>
-        <div class="text-[10px] text-slate-400 mt-0.5">${hc.passive}</div>
-        <div class="text-[10px] text-emerald-300 mt-0.5">${hc.exploreName ? hc.exploreName + ': ' + (hc.exploreDesc || '') : ''}</div>
+        <div class="mr-ribbon">${hc.name}</div>
+        <div class="mr-parchment">
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wide text-[#5a4b38]">${hc.role}</span>
+            <div class="flex gap-1">
+              <span class="mr-stat-badge">♥ ${hc.hp}</span>
+              <span class="mr-stat-badge">🛡 ${hc.armor}</span>
+              <span class="mr-stat-badge">🍖 ${hc.food}</span>
+              <span class="mr-stat-badge">● ${hc.gold}</span>
+            </div>
+          </div>
+          <div class="text-[11px] text-[#2c1f1a] leading-snug"><strong>${hc.skillName}:</strong> ${hc.skillDesc}</div>
+          <div class="text-[10px] text-[#5c4f44] mt-1 leading-snug">${hc.passive}</div>
+          ${hc.exploreName ? `<div class="text-[10px] font-semibold text-[#2d573c] mt-0.5">${hc.exploreName}: ${hc.exploreDesc || ''}</div>` : ''}
+        </div>
       `;
       card.addEventListener('click', () => { selectedHeroIdx = idx; renderSelectionCards(); });
       hGrid.appendChild(card);
@@ -3851,14 +4025,23 @@
     Cfg.OVERLORDS.forEach((ov, idx) => {
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `text-left p-3 rounded-lg border btn-dark ${idx === selectedOverlordIdx ? 'selected-card' : ''}`;
+      const seal = Art ? Art.getSealInfo('overlord', ov.id) : { bg: '#5c3d6e', border: '#c9a25a', glyph: '☽' };
+      const artSvg = Art ? Art.renderCardArt('overlord', ov.id) : '';
+      card.className = `text-left mr-card ${idx === selectedOverlordIdx ? 'selected-card' : ''}`;
       card.innerHTML = `
-        <div class="flex items-center justify-between mb-1">
-          <span class="font-display font-bold text-sm text-white">${ov.name}</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 font-semibold">${ov.tag}</span>
+        <div class="mr-card-art">
+          ${artSvg}
+          <div class="mr-seal" style="background:${seal.bg};border-color:${seal.border}">${seal.glyph}</div>
         </div>
-        <div class="text-[11px] text-amber-300 mb-1">Avatar 3D (Piso 4): <strong>${ov.avatarName}</strong> (${ov.avatarHp} HP)</div>
-        <div class="text-[11px] text-slate-300">${ov.desc}</div>
+        <div class="mr-ribbon">${ov.name}</div>
+        <div class="mr-parchment">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase text-[#5c3d6e]">${ov.tag}</span>
+            <span class="mr-stat-badge">Avatar ${ov.avatarHp} HP</span>
+          </div>
+          <div class="text-[11px] font-bold text-[#2b1f29] mb-0.5">${ov.avatarName}</div>
+          <div class="text-[11px] text-[#453d38] leading-snug">${ov.desc}</div>
+        </div>
       `;
       card.addEventListener('click', () => { selectedOverlordIdx = idx; renderSelectionCards(); });
       oGrid.appendChild(card);
@@ -3870,8 +4053,20 @@
       Cfg.AVATARS.forEach((av, idx) => {
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = `text-left p-2.5 rounded-lg border btn-dark ${idx === selectedAvatarIdx ? 'selected-card' : ''}`;
-        card.innerHTML = `<div class="font-display font-bold text-sm text-white">${av.name}</div><div class="text-[11px] text-slate-300">${av.blurb}</div><div class="text-[11px] text-amber-200 mt-0.5"><strong>${av.activeName}:</strong> ${av.activeDesc}</div>`;
+        const seal = Art ? Art.getSealInfo('patron', av.id) : { bg: '#5c3d6e', border: '#c9a25a', glyph: '☽' };
+        const artSvg = Art ? Art.renderCardArt('patron', av.id) : '';
+        card.className = `text-left mr-card ${idx === selectedAvatarIdx ? 'selected-card' : ''}`;
+        card.innerHTML = `
+          <div class="mr-card-art" style="height:64px">
+            ${artSvg}
+            <div class="mr-seal" style="background:${seal.bg};border-color:${seal.border}">${seal.glyph}</div>
+          </div>
+          <div class="mr-ribbon">${av.name}</div>
+          <div class="mr-parchment">
+            <div class="text-[11px] text-[#4a4038] leading-snug">${av.blurb}</div>
+            <div class="text-[11px] text-[#2c1f1a] mt-0.5 leading-snug"><strong>${av.activeName}:</strong> ${av.activeDesc}</div>
+          </div>
+        `;
         card.addEventListener('click', () => { selectedAvatarIdx = idx; renderSelectionCards(); });
         aGrid.appendChild(card);
       });
@@ -4049,13 +4244,30 @@
         : 'Escribe el código de sala de tu amigo para unirte.';
     });
 
-    // HUD Action Buttons
-    document.getElementById('act-attack').addEventListener('click', () => Cmb.performAttack(G, false, false));
-    document.getElementById('act-dash').addEventListener('click', () => Phys.startDash(G, Inp.getMoveVec(), Inp.getAimVec()));
-    document.getElementById('act-skill').addEventListener('click', () => Cmb.performAttack(G, true, false));
-    document.getElementById('act-sacrifice').addEventListener('click', () => Cmb.performAttack(G, false, true));
-    document.getElementById('act-interact').addEventListener('click', handleInteract);
-    document.getElementById('interact-hint').addEventListener('click', handleInteract);
+    // HUD Action Buttons (blur after click so Spacebar never re-triggers a focused button)
+    const bindHudBtn = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (e.currentTarget && e.currentTarget.blur) e.currentTarget.blur();
+        fn(e);
+      });
+    };
+    bindHudBtn('act-attack', () => Cmb.performAttack(G, false, false));
+    bindHudBtn('act-dash', () => Phys.startDash(G, Inp.getMoveVec(), Inp.getAimVec()));
+    bindHudBtn('act-jump', () => Phys.tryJump(G));
+    bindHudBtn('act-skill', () => Cmb.performAttack(G, true, false));
+    bindHudBtn('act-sacrifice', () => Cmb.performAttack(G, false, true));
+    bindHudBtn('act-interact', handleInteract);
+    bindHudBtn('interact-hint', handleInteract);
+    const pdCard = document.getElementById('hud-paperdoll');
+    if (pdCard && dollModal) {
+      pdCard.addEventListener('click', () => {
+        dollOpen = true;
+        refreshDoll();
+        dollModal.classList.remove('hidden');
+      });
+    }
 
     document.getElementById('ov-power-1').addEventListener('click', () => castOverlordPower(1));
     document.getElementById('ov-power-2').addEventListener('click', () => castOverlordPower(2));
@@ -4176,8 +4388,8 @@
     Gfx.setRunTextureSeed(G.runSeedInt);
     buildFloor(1, true);
     const cam = Gfx.getCamera();
-    cam.position.set(11, 15, 14);
-    cam.lookAt(8, 0.5, -5);
+    cam.position.set(9.5, 12.2, 11.5);
+    cam.lookAt(6.5, 0.6, -4);
 
     if (animFrameId) cancelAnimationFrame(animFrameId);
     animFrameId = requestAnimationFrame(tick);

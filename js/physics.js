@@ -265,7 +265,8 @@
 
     Aud.SFX.dash();
     const col = (G.mode === 'overlord') ? G.overlordType.avatarColor : G.heroClass.color;
-    Gfx.spawnBurst(G.playerPos, col, 8, { speed: 4.5, up: 2.2, yOffset: 0.4 });
+    Gfx.spawnBurst(G.playerPos, col, 6, { speed: 4.5, up: 2.2, yOffset: 0.4 });
+    if (Gfx.spawnDustPuff) Gfx.spawnDustPuff(G.playerPos, 6);
     Gfx.spawnShockwaveRing(G.playerPos, 1.8, col, 0.22);
     return true;
   }
@@ -350,7 +351,14 @@
       G.playerVel.z = 0;
       G.playerKnockVel.z = 0;
     }
+    const wasAirborne = (G.hopHeight || 0) > 0.05;
     stepHop(G, dt);
+    const nowAirborne = (G.hopHeight || 0) > 0.05;
+    if (wasAirborne && !nowAirborne) {
+      G.landSquash = 1.0;
+      if (Gfx.spawnDustPuff) Gfx.spawnDustPuff(G.playerPos, 5);
+    }
+    G.landSquash = Math.max(0, (G.landSquash || 0) - dt * 6.5);
 
     // Facing direction: aimVec has priority over movement
     if (aimVec && aimVec.lengthSq() > 0.04) {
@@ -368,7 +376,9 @@
       const horizSpeed = Math.hypot(G.playerVel.x, G.playerVel.z);
       Gfx.updateEntityAnimation(G.playerRig, horizSpeed, dt, {
         dashing: G.dashTime > 0,
-        comboFlip: (G.comboStep % 2) === 1
+        comboFlip: (G.comboStep % 2) === 1,
+        airborne: nowAirborne,
+        landSquash: G.landSquash || 0
       });
     }
   }

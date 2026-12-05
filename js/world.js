@@ -10,6 +10,7 @@
   let ashCount = 0;
   let torchLights = [];
   let torchVisuals = [];
+  let grassTufts = [];
   let lavaMesh = null;
 
   function pointInRectList(x, z, rects) {
@@ -27,6 +28,23 @@
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(w, 12, h), skirtMat);
     skirt.position.set(x, -6.5, z);
     worldGroup.add(skirt);
+
+    const cliffCol = new THREE.MeshStandardMaterial({ color: 0x1b1d19, roughness: 0.94, flatShading: true });
+    const buttressCount = Math.max(2, Math.floor((w + h) / 7));
+    for (let i = 0; i < buttressCount; i++) {
+      const ang = (i / buttressCount) * Math.PI * 2;
+      const bw = 1.1 + ((i * 37) % 10) * 0.14;
+      const bh = 5.5 + ((i * 53) % 7) * 0.7;
+      const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(bw, 0), cliffCol);
+      crag.scale.set(1.0, bh / bw, 0.9);
+      crag.position.set(
+        x + Math.cos(ang) * (w * 0.46),
+        -bh * 0.42,
+        z + Math.sin(ang) * (h * 0.46)
+      );
+      crag.rotation.y = ang;
+      worldGroup.add(crag);
+    }
   }
 
   function createTorchAssembly(worldGroup, x, z, lightCol, wallMat, trimMat, glowTex) {
@@ -85,29 +103,113 @@
   }
 
   function createBiomeProps(worldGroup, layout, floorNum, wallMat, trimMat, fDef, rng, G) {
-    const propMat = new THREE.MeshStandardMaterial({ color: fDef.trimCol, roughness: 0.5, metalness: 0.35 });
-    const glowMat = new THREE.MeshStandardMaterial({
-      color: fDef.lightCol,
-      emissive: fDef.lightCol,
-      emissiveIntensity: 1.25,
-      roughness: 0.3
+    const propMat = Gfx.makeToonMat(fDef.trimCol);
+    const cliffRockMat = Gfx.makeToonMat(fDef.wallCol, { roughness: 0.92 });
+    const grassBladeMat = new THREE.MeshStandardMaterial({
+      color: floorNum === 3 ? 0x877346 : (floorNum === 4 ? 0x6b472b : 0x6f7a38),
+      roughness: 0.85,
+      side: THREE.DoubleSide
     });
+    const shaftMat = new THREE.MeshBasicMaterial({
+      color: fDef.lightCol,
+      transparent: true,
+      opacity: 0.055,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const glowMat = Gfx.makeToonMat(fDef.lightCol, {
+      emissive: fDef.lightCol,
+      emissiveIntensity: 0.72
+    });
+    const bannerMat = Gfx.makeToonMat(floorNum === 2 ? 0x355942 : (floorNum === 3 ? 0x5c3d32 : 0x7d191e), { side: THREE.DoubleSide });
+    const rugMat = Gfx.makeToonMat(floorNum === 2 ? 0x2b4533 : (floorNum === 3 ? 0x453028 : 0x61171b));
+    const sandRingMat = Gfx.makeToonMat(0x7d6b4b, { side: THREE.DoubleSide });
 
     layout.forEach((r) => {
       if (r.type === 'corridor') return;
-      // Corner pillars (purely decorative near inner north corners)
-      const cx = r.w * 0.5 - 0.55;
-      const cz = r.h * 0.5 - 0.55;
+      // Gladiatoria Arena Sand Ring or Crimson Runner Carpet in major rooms
+      if (r.type === 'boss' || r.type === 'combat' || r.type === 'ambush') {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(Math.min(r.w, r.h) * 0.25, Math.min(r.w, r.h) * 0.31, 20), sandRingMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(r.x, 0.015, r.z);
+        worldGroup.add(ring);
+      } else if (r.type === 'start' || r.type === 'treasure' || r.type === 'chronicle') {
+        const rug = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.03, r.h * 0.56), rugMat);
+        rug.position.set(r.x, 0.016, r.z);
+        worldGroup.add(rug);
+      }
+
+      // Volumetric sun/moon/torch light shaft slicing diagonally across key rooms
+      if (r.type === 'start' || r.type === 'boss' || r.type === 'chronicle' || (r.type === 'combat' && rng.next() < 0.65)) {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 2.35, 9.8, 10, 1, true), shaftMat);
+        shaft.position.set(r.x + (rng.next() - 0.5) * 2.2, 4.4, r.z + (rng.next() - 0.5) * 2.2);
+        shaft.rotation.z = -0.34;
+        shaft.rotation.x = 0.22;
+        worldGroup.add(shaft);
+      }
+
+      // Overgrown olive-gold / moss tall grass tufts hugging room edges & rock crevices
+      const tuftCount = Math.min(14, Math.floor((r.w + r.h) * 0.42));
+      for (let g = 0; g < tuftCount; g++) {
+        const edge = g % 3;
+        let gx = r.x + (rng.next() - 0.5) * (r.w - 1.5);
+        let gz = r.z - r.h * 0.5 + 0.55 + rng.next() * 0.9;
+        if (edge === 1) {
+          gx = r.x - r.w * 0.5 + 0.55 + rng.next() * 0.85;
+          gz = r.z + (rng.next() - 0.5) * (r.h - 1.6);
+        } else if (edge === 2) {
+          gx = r.x + r.w * 0.5 - 0.55 - rng.next() * 0.85;
+          gz = r.z + (rng.next() - 0.5) * (r.h - 1.6);
+        }
+        const tGrp = new THREE.Group();
+        tGrp.position.set(gx, 0, gz);
+        for (let bl = 0; bl < 4; bl++) {
+          const bH = 0.34 + rng.next() * 0.32;
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.055, bH, 3), grassBladeMat);
+          blade.position.set((rng.next() - 0.5) * 0.22, bH * 0.48, (rng.next() - 0.5) * 0.22);
+          blade.rotation.z = (rng.next() - 0.5) * 0.42;
+          blade.rotation.x = (rng.next() - 0.5) * 0.36;
+          tGrp.add(blade);
+        }
+        worldGroup.add(tGrp);
+        grassTufts.push({ group: tGrp, phase: rng.next() * Math.PI * 2 });
+      }
+
+      // Hanging cloth banners on north wall flanking center
+      for (let b = -1; b <= 1; b += 2) {
+        const bx = r.x + b * Math.min(3.4, r.w * 0.24);
+        const bz = r.z - r.h * 0.5 + 0.08;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.15, 5), trimMat);
+        rod.rotation.z = Math.PI / 2;
+        rod.position.set(bx, 2.72, bz);
+        worldGroup.add(rod);
+        const ban = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.55, 0.05), bannerMat);
+        ban.position.set(bx, 1.92, bz);
+        worldGroup.add(ban);
+      }
+
+      // Craggy corner rock outcrops & weathered pillars near north corners
+      const cx = r.w * 0.5 - 0.65;
+      const cz = r.h * 0.5 - 0.65;
       const corners = [
         [r.x - cx, r.z - cz],
         [r.x + cx, r.z - cz]
       ];
-      corners.forEach(([px, pz]) => {
-        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.75, 3.6, 0.75), wallMat);
-        pil.position.set(px, 1.8, pz);
-        pil.castShadow = true;
-        pil.receiveShadow = true;
-        worldGroup.add(pil);
+      corners.forEach(([px, pz], ci) => {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), cliffRockMat);
+        rock.scale.set(1.05, 2.55, 1.05);
+        rock.position.set(px, 1.25, pz);
+        rock.rotation.y = ci * 1.1 + 0.4;
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        worldGroup.add(rock);
+
+        const baseBoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), propMat);
+        baseBoulder.position.set(px + (ci === 0 ? 0.45 : -0.45), 0.26, pz + 0.38);
+        baseBoulder.rotation.set(0.3, ci * 0.8, 0.2);
+        baseBoulder.castShadow = true;
+        worldGroup.add(baseBoulder);
       });
 
       // Interior tactical cover pillars in large combat/ambush/boss rooms
@@ -163,30 +265,76 @@
     });
   }
 
+  function buildArchways(worldGroup, corridors, wallMat, trimMat) {
+    if (!corridors || !corridors.length) return;
+    corridors.forEach((c) => {
+      const horiz = c.w > c.h;
+      const span = horiz ? c.h : c.w;
+      const halfSpan = span * 0.5 + 0.16;
+      const grp = new THREE.Group();
+      grp.position.set(c.x, 0, c.z);
+      if (horiz) grp.rotation.y = Math.PI / 2;
+      for (let s = -1; s <= 1; s += 2) {
+        const post = Gfx.addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.1, 0.68), wallMat), 1.04);
+        post.position.set(s * halfSpan, 1.55, 0);
+        post.castShadow = true;
+        grp.add(post);
+      }
+      const lintel = Gfx.addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(span + 0.95, 0.44, 0.76), trimMat), 1.04);
+      lintel.position.set(0, 3.15, 0);
+      lintel.castShadow = true;
+      grp.add(lintel);
+      const keystone = Gfx.addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.84), trimMat), 1.05);
+      keystone.position.set(0, 3.22, 0);
+      grp.add(keystone);
+      worldGroup.add(grp);
+    });
+  }
+
   function buildPerimeterWalls(worldGroup, walkRects, texPack, fDef) {
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+    const wallMat = Gfx.makeToonMat(0xffffff, {
+      map: texPack.wallMap,
+      bumpMap: texPack.wallBump,
+      bumpScale: 0.09,
+      roughness: 0.88
+    });
+    const rockMat = new THREE.MeshStandardMaterial({
+      color: fDef.wallCol,
       map: texPack.wallMap,
       bumpMap: texPack.wallBump,
       bumpScale: 0.08,
-      roughness: 0.82,
-      metalness: 0.12
+      roughness: 0.92,
+      flatShading: true
     });
-    const trimMat = new THREE.MeshStandardMaterial({ color: fDef.trimCol, roughness: 0.65, metalness: 0.35 });
+    const mossCapMat = Gfx.makeToonMat(fDef.floorCol, { roughness: 0.95 });
 
     const segSize = 2.0;
+    let rockSeq = 0;
     const addSegment = (cx, cz, sx, sz, isSouthFront) => {
-      const h = isSouthFront ? 0.48 : 3.2;
+      rockSeq++;
+      const seedJitter = Math.sin(cx * 3.1 + cz * 5.7) * 0.35;
+      const h = isSouthFront ? 0.36 : (2.75 + seedJitter * 0.85);
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, h, sz), wallMat);
-      mesh.position.set(cx, h * 0.5 - 0.05, cz);
+      mesh.position.set(cx, h * 0.5 - 0.08, cz);
       mesh.castShadow = !isSouthFront;
       mesh.receiveShadow = true;
       worldGroup.add(mesh);
 
+      // Organic craggy rock boulders sculpted onto perimeter faces & mossy ridge top
+      const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(isSouthFront ? 0.42 : 0.76, 0), rockMat);
+      crag.scale.set(Math.max(0.7, sx * 0.58), isSouthFront ? 0.55 : (1.55 + seedJitter * 0.45), Math.max(0.7, sz * 0.68));
+      crag.position.set(cx + Math.cos(rockSeq) * 0.08, isSouthFront ? 0.14 : h * 0.48, cz + Math.sin(rockSeq) * 0.08);
+      crag.rotation.y = (rockSeq * 0.9) % Math.PI;
+      crag.castShadow = !isSouthFront;
+      crag.receiveShadow = true;
+      worldGroup.add(crag);
+
       if (!isSouthFront) {
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.08, 0.22, sz + 0.08), trimMat);
-        cap.position.set(cx, h + 0.04, cz);
-        worldGroup.add(cap);
+        const mossRidge = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), mossCapMat);
+        mossRidge.scale.set(Math.max(0.75, sx * 0.55), 0.38, Math.max(0.75, sz * 0.62));
+        mossRidge.position.set(cx, h + 0.02, cz);
+        mossRidge.rotation.y = (rockSeq * 1.3) % Math.PI;
+        worldGroup.add(mossRidge);
       }
     };
 
@@ -311,31 +459,44 @@
       emissiveIntensity: 1.1,
       roughness: 0.25
     });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.3 });
+    const stoneMat = Gfx.makeToonMat(0x52565e);
+    const boneMat = Gfx.makeToonMat(0xebe3d5);
 
     if (type === 'chronicle') {
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.72, 0.85, 8), stoneMat);
-      ped.position.y = 0.42;
+      const ped = Gfx.addInkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.74, 0.88, 6), stoneMat), 1.06);
+      ped.position.y = 0.44;
       ped.castShadow = true;
       grp.add(ped);
-      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), glowMat);
-      crystal.position.y = 1.45;
+      const book = Gfx.addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.1, 0.48), boneMat), 1.06);
+      book.position.set(0, 0.94, 0);
+      book.rotation.x = 0.28;
+      grp.add(book);
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), glowMat);
+      crystal.position.y = 1.48;
       grp.add(crystal);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 6, 18), glowMat);
-      ring.position.y = 1.45;
+      ring.position.y = 1.48;
       ring.rotation.x = Math.PI / 3;
       grp.add(ring);
       grp.userData.spinPart = crystal;
       grp.userData.spinRing = ring;
     } else if (type === 'campfire') {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9, flatShading: true });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), stoneMat);
-        rock.position.set(Math.cos(a) * 0.62, 0.14, Math.sin(a) * 0.62);
+        rock.position.set(Math.cos(a) * 0.65, 0.14, Math.sin(a) * 0.65);
         grp.add(rock);
       }
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.95, 7), glowMat);
-      flame.position.y = 0.55;
+      for (let l = 0; l < 3; l++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.85, 5), woodMat);
+        log.position.y = 0.18;
+        log.rotation.z = Math.PI / 2;
+        log.rotation.y = (l / 3) * Math.PI;
+        grp.add(log);
+      }
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.98, 6), glowMat);
+      flame.position.y = 0.62;
       grp.add(flame);
       grp.userData.spinPart = flame;
     } else if (type === 'stairs') {
@@ -350,24 +511,24 @@
       grp.userData.spinPart = portal;
     } else if (type === 'chest' || type === 'event_chest') {
       const isEv = type === 'event_chest';
-      const woodMat = new THREE.MeshStandardMaterial({ color: isEv ? 0x1e1b4b : 0x3b2314, roughness: 0.72, metalness: isEv ? 0.4 : 0.2 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: isEv ? 0x9333ea : 0xb45309, emissiveIntensity: isEv ? 0.85 : 0.6, metalness: 0.85, roughness: 0.22 });
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.65, 0.85), woodMat);
-      base.position.y = 0.32;
+      const woodMat = Gfx.makeToonMat(isEv ? 0x322547 : 0x6b4528);
+      const goldMat = Gfx.makeToonMat(0xd4b157, { emissive: isEv ? 0x6e3b9c : 0x8a5b14, emissiveIntensity: 0.42 });
+      const base = Gfx.addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.66, 0.88), woodMat), 1.05);
+      base.position.y = 0.33;
       base.castShadow = true;
       grp.add(base);
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.32, 8, 1, false, 0, Math.PI), woodMat);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 1.34, 6, 1, false, 0, Math.PI), woodMat);
       lid.rotation.z = Math.PI / 2;
       lid.rotation.x = Math.PI / 2;
-      lid.position.y = 0.64;
+      lid.position.y = 0.66;
       grp.add(lid);
       for (let b = -1; b <= 1; b += 2) {
-        const band = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.92), goldMat);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.94), goldMat);
         band.position.set(b * 0.42, 0.48, 0);
         grp.add(band);
       }
-      const lock = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), glowMat);
-      lock.position.set(0, 0.58, 0.46);
+      const lock = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), glowMat);
+      lock.position.set(0, 0.58, 0.48);
       grp.add(lock);
       grp.userData.spinPart = lock;
     } else if (type === 'rune_pedestal') {
@@ -439,30 +600,44 @@
       grp.add(coins);
       grp.userData.spinPart = lantern;
     } else if (type === 'shrine') {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.78, 0.85, 8), stoneMat);
-      base.position.y = 0.42;
+      const plinth = Gfx.addInkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.25, 6), stoneMat), 1.05);
+      plinth.position.y = 0.12;
+      grp.add(plinth);
+      const base = Gfx.addInkOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.64, 0.75, 6), stoneMat), 1.05);
+      base.position.y = 0.52;
       base.castShadow = true;
       grp.add(base);
-      const chalice = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
-      chalice.position.y = 1.38;
+      for (let sk = -1; sk <= 1; sk += 2) {
+        const skull = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), boneMat);
+        skull.position.set(sk * 0.46, 0.32, 0.46);
+        grp.add(skull);
+      }
+      const chalice = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.08, 0.42, 6), glowMat);
+      chalice.position.y = 1.24;
       grp.add(chalice);
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.05, 6, 18), glowMat);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.045, 6, 16), glowMat);
       halo.position.y = 1.38;
       halo.rotation.x = Math.PI / 4;
       grp.add(halo);
       grp.userData.spinPart = chalice;
       grp.userData.spinRing = halo;
     } else if (type === 'tomb') {
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.52, 1.9), stoneMat);
-      slab.position.y = 0.26;
+      const slab = Gfx.addInkOutline(new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.54, 1.92), stoneMat), 1.05);
+      slab.position.y = 0.27;
       slab.castShadow = true;
       grp.add(slab);
-      const headstone = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.24), stoneMat);
-      headstone.position.set(0, 0.65, -0.82);
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.15), boneMat);
+      crossV.position.set(0, 0.56, 0.08);
+      grp.add(crossV);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.16), boneMat);
+      crossH.position.set(0, 0.56, -0.2);
+      grp.add(crossH);
+      const headstone = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.18, 0.24), stoneMat);
+      headstone.position.set(0, 0.68, -0.82);
       headstone.castShadow = true;
       grp.add(headstone);
       const spirit = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), glowMat);
-      spirit.position.set(0, 1.25, 0.15);
+      spirit.position.set(0, 1.28, 0.15);
       grp.add(spirit);
       grp.userData.spinPart = spirit;
     } else if (type === 'class_seal') {
@@ -1047,6 +1222,7 @@
     Gfx.clearVFX();
     torchVisuals = [];
     torchLights = [];
+    grassTufts = [];
     ashPoints = null;
     lavaMesh = null;
 
@@ -1106,26 +1282,22 @@
       const mRough = texPack.floorRough.clone();
       mRough.repeat.set(rx, rz);
       mRough.needsUpdate = true;
-      return new THREE.MeshStandardMaterial({
-        color: 0xffffff,
+      return Gfx.makeToonMat(0xffffff, {
         map: mMap,
         bumpMap: mBump,
-        bumpScale: 0.07,
+        bumpScale: 0.075,
         roughnessMap: mRough,
-        roughness: 0.85,
-        metalness: 0.08
+        roughness: 0.88
       });
     };
 
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+    const wallMat = Gfx.makeToonMat(0xffffff, {
       map: texPack.wallMap,
       bumpMap: texPack.wallBump,
-      bumpScale: 0.08,
-      roughness: 0.82
+      bumpScale: 0.06
     });
-    const trimMat = new THREE.MeshStandardMaterial({ color: fDef.trimCol, roughness: 0.55, metalness: 0.4 });
-    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.96 });
+    const trimMat = Gfx.makeToonMat(fDef.trimCol);
+    const skirtMat = Gfx.makeToonMat(0x161417);
 
     const isFinal = floorNum === 4;
     if (G.mode === 'overlord') {
@@ -1230,6 +1402,7 @@
       gen.logicalCorridors.forEach((lc) => G.walkRects.push(lc));
 
       buildPerimeterWalls(worldGroup, G.walkRects, texPack, fDef);
+      buildArchways(worldGroup, gen.visualCorridors, wallMat, trimMat);
       createBiomeProps(worldGroup, gen.rooms, floorNum, wallMat, trimMat, fDef, rng, G);
 
       // Room torches
@@ -1595,12 +1768,19 @@
   function createTrapMesh(kind) {
     const grp = new THREE.Group();
     let mover = null;
-    const stone = new THREE.MeshStandardMaterial({ color: 0x2a2e36, roughness: 0.96, metalness: 0.02 });
-    const hintMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.2, transparent: true, opacity: 0.0 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0x262b34, roughness: 0.96, metalness: 0.04, flatShading: true });
+    const hintMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.12, transparent: true, opacity: 0.035 });
+    const warnMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, side: THREE.DoubleSide });
+    const warnRing = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.76, 16), warnMat);
+    warnRing.rotation.x = -Math.PI / 2;
+    warnRing.position.y = 0.04;
+    warnRing.visible = false;
+    grp.add(warnRing);
+    grp.userData.warnRing = warnRing;
     const hints = [];
     const mark = (mesh) => { hints.push(mesh); grp.add(mesh); return mesh; };
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.025, 8), stone);
-    plate.position.y = 0.03;
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.56, 0.022, 6), stone);
+    plate.position.y = 0.025;
     grp.add(plate);
     if (kind === 'pua') {
       for (let i = 0; i < 5; i++) {
@@ -1659,11 +1839,17 @@
     const cls = G.heroClass && G.heroClass.id;
     const keen = G.revealTraps || G.mode === 'overlord' || cls === 'rastreacriptas' || cls === 'vigia' || cls === 'centinela' || cls === 'pielcambiante';
     G.traps.forEach((tr) => {
-      const canSee = keen || tr.revealed || tr.triggered;
+      const isArming = (tr.arming || 0) > 0;
+      const canSee = keen || tr.revealed || tr.triggered || isArming;
+      if (tr.mesh && tr.mesh.userData && tr.mesh.userData.warnRing) {
+        const wr = tr.mesh.userData.warnRing;
+        wr.visible = isArming;
+        if (isArming) wr.material.opacity = 0.78;
+      }
       (tr.hints || []).forEach((h) => {
         if (!h.material) return;
-        h.material.opacity = canSee ? (tr.triggered ? 1 : 0.85) : 0.08;
-        h.material.emissiveIntensity = canSee ? 0.7 : 0.05;
+        h.material.opacity = isArming ? 0.98 : (canSee ? (tr.triggered ? 1 : 0.82) : 0.035);
+        h.material.emissiveIntensity = isArming ? 1.5 : (canSee ? 0.65 : 0.02);
         if (tr.triggered && tr.kind === 'pua') h.position.y = Math.max(h.position.y, 0.28);
       });
     });
@@ -1756,6 +1942,14 @@
         const it = G.interactables[i];
         if (!it.used && it.mesh) it.mesh.visible = roomVis(it.pos.x, it.pos.z);
       }
+    }
+
+    // Sway mossy olive grass tufts in gentle cavern wind
+    for (let i = 0; i < grassTufts.length; i++) {
+      const gt = grassTufts[i];
+      if (!gt.group) continue;
+      gt.group.rotation.z = Math.sin(elapsed * 2.1 + gt.phase) * 0.13;
+      gt.group.rotation.x = Math.cos(elapsed * 1.6 + gt.phase) * 0.06;
     }
 
     // Animate torches & assign nearest PointLights

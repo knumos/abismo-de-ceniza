@@ -195,8 +195,9 @@
         callbacks.onBack();
         return;
       }
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.code === 'Space') {
-        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         e.preventDefault();
         callbacks.onAttack();
       } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {

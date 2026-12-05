@@ -14,6 +14,14 @@
   <canvas id="three-canvas"></canvas>
   <div id="damage-flash"></div>
   <div id="fall-flash"></div>
+  <div id="diegetic-ring" class="pointer-events-none fixed z-10 hidden" style="width:70px;height:70px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 6px rgba(0,0,0,0.88));">
+    <svg viewBox="0 0 64 64" width="70" height="70">
+      <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(12,11,10,0.68)" stroke-width="6.5" stroke-dasharray="67 8.4" transform="rotate(100 32 32)"/>
+      <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(12,11,10,0.68)" stroke-width="6.5" stroke-dasharray="67 8.4" transform="rotate(-80 32 32)"/>
+      <circle id="ring-hp" cx="32" cy="32" r="24" fill="none" stroke="#b91c1c" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="67 151" transform="rotate(100 32 32)"/>
+      <circle id="ring-stam" cx="32" cy="32" r="24" fill="none" stroke="#84cc16" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="67 151" transform="rotate(-80 32 32)"/>
+    </svg>
+  </div>
   <div id="floating-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
 
   <!-- TOP HUD -->
@@ -68,6 +76,24 @@
       </div>
     </div>
 
+    <!-- Live Desktop Paper-Doll Card (click opens detailed Cuerpo modal) -->
+    <div id="hud-paperdoll" class="hidden md:flex flex-col gap-1.5 absolute top-[9.75rem] left-2 z-30 w-[13.25rem] glass-panel card-frame rounded-lg p-2.5 cursor-pointer" title="Equipo actual y estadísticas (clic para ampliar)">
+      <div class="flex items-center justify-between border-b border-amber-500/25 pb-1">
+        <span id="hud-pd-class" class="font-display text-[11px] font-bold text-amber-200 truncate">El Cenizero</span>
+        <span class="text-[9px] uppercase tracking-wider text-slate-400">Equipo</span>
+      </div>
+      <div class="grid grid-cols-[54px_1fr] gap-2 items-center">
+        <div id="hud-doll-svg" class="w-[54px] h-[74px] rounded bg-slate-950/85 border border-amber-500/30 flex items-center justify-center overflow-hidden"></div>
+        <div class="flex flex-col gap-0.5 text-[10px] leading-tight min-w-0">
+          <div class="truncate text-slate-300">⚔ <span id="hud-pd-weapon" class="font-semibold text-orange-300">Base</span></div>
+          <div class="truncate text-slate-300">🛡 <span id="hud-pd-armor" class="font-semibold text-sky-300">Base</span></div>
+          <div class="truncate text-slate-300">◈ <span id="hud-pd-amulet" class="font-semibold text-amber-200">Vacío</span></div>
+          <div class="truncate text-slate-300">✦ <span id="hud-pd-relic" class="font-semibold text-purple-300">Vacío</span></div>
+        </div>
+      </div>
+      <div id="hud-pd-stats" class="text-[10px] text-slate-300 flex flex-wrap justify-between gap-x-2 border-t border-slate-800/90 pt-1"></div>
+    </div>
+
     <!-- Right: Minimap + Quick Utility -->
     <div id="hud-top-right" class="flex items-start gap-2 absolute top-2 right-2 z-35">
       <div class="flex flex-col gap-1.5">
@@ -87,13 +113,16 @@
   </div>
 
   <!-- BOSS HP BAR (CENTER TOP) -->
-  <div id="boss-bar-wrap" class="hidden absolute top-36 sm:top-[9.25rem] left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md glass-panel rounded-lg px-3 py-2 pointer-events-none">
-    <div class="flex justify-between items-center text-xs mb-1">
-      <span id="boss-name-label" class="font-display font-bold text-orange-300 tracking-wide">El Carcelero de Hierro</span>
-      <span id="boss-hp-text" class="font-semibold text-red-200">28 / 28</span>
-    </div>
-    <div class="h-3 bg-slate-950 rounded-full overflow-hidden border border-orange-500/50">
-      <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-orange-700 via-red-600 to-amber-500 transition-all duration-150" style="width:100%"></div>
+  <div id="boss-bar-wrap" class="hidden absolute top-36 sm:top-[9.25rem] left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md glass-panel rounded-lg px-3 py-2 pointer-events-none flex items-center gap-2.5">
+    <div id="boss-portrait" class="w-10 h-10 rounded-full overflow-hidden border-2 border-[#b99136] shrink-0 bg-[#262226]"></div>
+    <div class="flex-1 min-w-0">
+      <div class="flex justify-between items-center text-xs mb-1">
+        <span id="boss-name-label" class="font-display font-bold text-[#f3e5c7] tracking-wide truncate">El Carcelero de Hierro</span>
+        <span id="boss-hp-text" class="font-semibold text-[#e8b4ae] shrink-0 ml-2">28 / 28</span>
+      </div>
+      <div class="h-3 bg-[#171517] rounded-full overflow-hidden border border-[#b99136]/60">
+        <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-[#6e1e25] via-[#9c2f37] to-[#c99c42] transition-all duration-150" style="width:100%"></div>
+      </div>
     </div>
   </div>
 
@@ -137,6 +166,9 @@
       <button id="act-dash" type="button" class="action-btn btn-dark text-xs px-3 py-2 rounded font-bold text-sky-300 border-sky-500/40">
         <span class="cd-fill" id="cd-dash"></span>
         <span class="btn-label">Dash [Shift]</span>
+      </button>
+      <button id="act-jump" type="button" class="action-btn btn-dark text-xs px-2.5 py-2 rounded font-bold text-amber-100">
+        <span class="btn-label">Saltar [J]</span>
       </button>
       <button id="act-skill" type="button" class="action-btn btn-dark text-xs px-3 py-2 rounded font-bold text-orange-300">
         <span class="cd-fill" id="cd-skill"></span>
@@ -198,9 +230,9 @@
         <p class="text-xs text-slate-300 mb-2">
           Elige tu clase · <strong>WASD</strong> mover, <strong>ratón o stick derecho</strong> apuntar, <strong>clic o Espacio</strong> atacar, <strong>Shift</strong> dash, <strong>J o L3</strong> saltar, <strong>Q</strong> habilidad, <strong>F</strong> proeza, <strong>E</strong> usar. En el teléfono hay un solo joystick: el personaje mira al enemigo más cercano, o hacia donde caminas si no hay nadie cerca.
         </p>
-        <div id="hero-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3"></div>
+        <div id="hero-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3"></div>
         <p class="text-xs text-slate-300 mb-2">Elige un patrón. Otorga una ayuda pasiva y una acción, una vez por piso. En cooperativo, el patrón que encaja con tu clase rinde más.</p>
-        <div id="avatar-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4"></div>
+        <div id="avatar-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-4"></div>
         <!-- Legacy Stash Quick Equip -->
         <div class="bg-slate-900/70 border border-slate-700/80 rounded-lg p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs">
@@ -279,8 +311,9 @@
   </div>
 
   <!-- CHRONICLE (NARRATIVE ENCOUNTER) MODAL -->
-  <div id="chronicle-modal" class="modal-layer hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div class="glass-panel rounded-xl max-w-lg w-full p-5 border-orange-500/50">
+  <div id="chronicle-modal" class="modal-layer hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-[#0f0d10]/82 backdrop-blur-sm">
+    <div class="glass-panel rounded-xl max-w-lg w-full p-5 border-[#b99136]/60 overflow-hidden">
+      <div id="chronicle-art-banner" class="mr-art-banner hidden mb-3"></div>
       <div class="modal-head flex items-center justify-between mb-2 gap-2">
         <span></span>
         <button id="btn-close-chronicle" type="button" class="btn-dark text-xs px-2.5 py-1 rounded shrink-0">Cerrar</button>
@@ -377,6 +410,7 @@
       </div>
       <div id="doll-body" class="grid grid-cols-[88px_1fr] gap-3 items-start">
         <div id="doll-figure" class="doll-figure" aria-hidden="true">
+          <div id="doll-hero-svg" class="w-full h-24 rounded-lg bg-slate-950/90 border border-amber-500/35 flex items-center justify-center p-1"></div>
           <div class="doll-slot" data-slot="relic">Reliquia</div>
           <div class="doll-slot" data-slot="armor">Coraza</div>
           <div class="doll-slot" data-slot="amulet">Amuleto</div>
@@ -410,6 +444,7 @@
 <!-- Classic ordered scripts for file:// portability & GitHub Pages -->
 <script src="js/config.js"></script>
 <script src="js/lore.js"></script>
+<script src="js/art.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/graphics.js"></script>
 <script src="js/world.js"></script>

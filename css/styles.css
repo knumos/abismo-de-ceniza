@@ -1,10 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --obsidian: #0d0f14;
-  --slate-dark: #171b24;
-  --ember: #ea580c;
-  --gold: #eab308;
+  --obsidian: #151210;
+  --slate-dark: #211c17;
+  --parchment: #d6c5a7;
+  --parchment-mid: #bfa984;
+  --ink: #1e1812;
+  --ember: #8c161c;
+  --gold: #a88234;
 }
 
 * {
@@ -20,8 +23,8 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #07090e;
-  color: #f1f5f9;
+  background: #141214;
+  color: #f0e8da;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   touch-action: none;
 }
@@ -45,20 +48,30 @@ html, body {
 }
 
 .glass-panel {
-  background: rgba(13, 16, 24, 0.86);
-  border: 1px solid rgba(234, 88, 12, 0.36);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.68);
+  background: linear-gradient(170deg, rgba(31, 26, 20, 0.94) 0%, rgba(19, 16, 13, 0.95) 100%);
+  border: 1.5px solid rgba(168, 130, 52, 0.62);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 1px rgba(214, 197, 167, 0.08), 0 10px 28px rgba(0, 0, 0, 0.84);
+}
+
+.card-frame {
+  border-color: rgba(201, 162, 90, 0.65);
+  box-shadow: inset 0 0 0 1px rgba(242, 232, 213, 0.08), 0 8px 24px rgba(0, 0, 0, 0.8);
+}
+
+body.has-touch #hud-paperdoll {
+  display: none !important;
 }
 
 .btn-ember {
-  background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
-  border: 1px solid #fb923c;
+  background: linear-gradient(145deg, #8c161c 0%, #5c0e13 100%);
+  border: 1.5px solid #b88f46;
+  color: #f2e5ce !important;
   transition: transform 0.12s ease, filter 0.15s ease;
 }
 
 .btn-ember:hover:not(:disabled) {
-  filter: brightness(1.15);
+  filter: brightness(1.14);
   transform: translateY(-1px);
 }
 
@@ -72,14 +85,15 @@ html, body {
 }
 
 .btn-dark {
-  background: rgba(28, 34, 46, 0.92);
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: linear-gradient(180deg, #322d32 0%, #242125 100%);
+  border: 1px solid rgba(190, 168, 130, 0.34);
+  color: #ede4d3;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-dark:hover:not(:disabled) {
-  background: rgba(48, 60, 80, 0.95);
-  border-color: rgba(251, 146, 60, 0.65);
+  background: linear-gradient(180deg, #423b42 0%, #302b31 100%);
+  border-color: rgba(201, 162, 90, 0.85);
 }
 
 .btn-dark:disabled {
@@ -88,9 +102,96 @@ html, body {
 }
 
 .selected-card {
-  border-color: #f97316 !important;
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.45), 0 10px 24px rgba(0, 0, 0, 0.5);
-  background: rgba(45, 24, 16, 0.85) !important;
+  border-color: #d9b159 !important;
+  box-shadow: 0 0 0 2px rgba(201, 162, 90, 0.65), 0 10px 24px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Mini Rogue Authentic Card System */
+.mr-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #242124 !important;
+  border: 2px solid #6b5b47 !important;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mr-card:hover {
+  transform: translateY(-2px);
+  border-color: #b99136 !important;
+}
+
+.mr-card-art {
+  position: relative;
+  height: 82px;
+  width: 100%;
+  background: #242124;
+  overflow: hidden;
+  border-bottom: 2px solid #b99136;
+}
+
+.mr-seal {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #f5ecdc;
+  border: 1.5px solid #c9a25a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  z-index: 3;
+}
+
+.mr-ribbon {
+  position: relative;
+  margin: -11px 10px 0;
+  padding: 3px 10px;
+  background: linear-gradient(180deg, #d8c7a7 0%, #bea983 100%);
+  color: #1c1612;
+  border: 1px solid #8a7043;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 800;
+  font-size: 12px;
+  text-align: center;
+  letter-spacing: 0.04em;
+  z-index: 4;
+}
+
+.mr-parchment {
+  background: linear-gradient(180deg, #d1bf9e 0%, #baa57f 100%);
+  color: #1e1812;
+  padding: 8px 10px 9px;
+  flex: 1;
+}
+
+.mr-stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #262226;
+  color: #f0e8da;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mr-art-banner {
+  position: relative;
+  height: 112px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid #b99136;
+  background: #242124;
 }
 
 /* Action buttons with cooldown overlay */

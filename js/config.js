@@ -80,7 +80,9 @@
     hitstopLight: 0.03,
     hitstopHeavy: 0.05,
     hitstopCrit: 0.062,
-    bossKnockResist: 0.32
+    bossKnockResist: 0.32,
+    swingActiveStart: 0.24,
+    swingActiveEnd: 0.68
   };
 
   // Level thresholds for how many dice a check may roll. Index 0 is the first die.
@@ -433,11 +435,11 @@
 
   const BOSS_POOL = [
     { id: 'alcaide', name: 'El Alcaide de Hollín', color: 0x94a3b8, accent: 0xf97316, model: 'boss1', mechanic: 'slam', tierHp: [46, 72, 104, 150], tierDmg: [4, 5, 6, 8] },
-    { id: 'madre_telas', name: 'La Madre de Telas', color: 0x6d28d9, accent: 0xe9d5ff, model: 'boss2', mechanic: 'summon', tierHp: [40, 64, 96, 138], tierDmg: [3, 4, 5, 7] },
+    { id: 'madre_telas', name: 'La Madre de Telas', color: 0x6d28d9, accent: 0xe9d5ff, model: 'boss_spider', mechanic: 'summon', tierHp: [40, 64, 96, 138], tierDmg: [3, 4, 5, 7] },
     { id: 'coloso_partes', name: 'El Coloso en Pedazos', color: 0xb45309, accent: 0xfde68a, model: 'boss1', mechanic: 'parts', parts: 3, tierHp: [54, 84, 120, 170], tierDmg: [4, 5, 7, 8] },
     { id: 'voz_fosa', name: 'La Voz de la Fosa', color: 0x0f766e, accent: 0x5eead4, model: 'boss3', mechanic: 'curse', tierHp: [42, 66, 98, 140], tierDmg: [3, 5, 6, 7] },
     { id: 'horno', name: 'El Horno Andante', color: 0xea580c, accent: 0xfef08a, model: 'boss4', mechanic: 'denial', tierHp: [48, 76, 110, 156], tierDmg: [4, 5, 6, 8] },
-    { id: 'enjambre_rey', name: 'El Rey del Enjambre', color: 0xc026d3, accent: 0xf5d0fe, model: 'boss2', mechanic: 'swarm', tierHp: [36, 58, 88, 128], tierDmg: [3, 4, 5, 6] },
+    { id: 'enjambre_rey', name: 'El Rey del Enjambre', color: 0xc026d3, accent: 0xf5d0fe, model: 'boss_spider', mechanic: 'swarm', tierHp: [36, 58, 88, 128], tierDmg: [3, 4, 5, 6] },
     { id: 'duelo_sombra', name: 'El Duelo de Sombra', color: 0x1e293b, accent: 0x38bdf8, model: 'boss3', mechanic: 'duel', tierHp: [44, 70, 102, 146], tierDmg: [4, 5, 6, 8] },
     { id: 'tumba_abierta', name: 'La Tumba que Camina', color: 0xe2e8f0, accent: 0xa855f7, model: 'boss2', mechanic: 'charge', tierHp: [50, 78, 112, 160], tierDmg: [4, 5, 7, 8] }
   ];
@@ -496,90 +498,90 @@
     {
       num: 1,
       name: 'Las Criptas Húmedas',
-      floorCol: 0x2a2f3d,
-      wallCol: 0x3b4252,
-      trimCol: 0x525c70,
-      fogCol: 0x0d1018,
-      fogDensity: 0.021,
-      lightCol: 0xff9f45,
-      ambientSky: 0x6f82a8,
-      ambientGround: 0x1a1410,
-      ashCol: 0xffb36b,
+      floorCol: 0x3b4032,
+      wallCol: 0x2c3029,
+      trimCol: 0x736342,
+      fogCol: 0x161918,
+      fogDensity: 0.020,
+      lightCol: 0xffd089,
+      ambientSky: 0x7f8e7d,
+      ambientGround: 0x211d15,
+      ashCol: 0xd9c28b,
       bossName: 'El Carcelero de Hierro',
       bossHp: 68,
       bossDmg: 5,
-      bossCol: 0x94a3b8
+      bossCol: 0x8a959e
     },
     {
       num: 2,
       name: 'Las Galerías Fúngicas',
-      floorCol: 0x1f312b,
-      wallCol: 0x2b453a,
-      trimCol: 0x34d399,
-      fogCol: 0x081410,
-      fogDensity: 0.022,
-      lightCol: 0x4ade80,
-      ambientSky: 0x5eead4,
-      ambientGround: 0x0f1f19,
-      ashCol: 0x6ee7b7,
+      floorCol: 0x333c29,
+      wallCol: 0x252c22,
+      trimCol: 0x7a5436,
+      fogCol: 0x131915,
+      fogDensity: 0.021,
+      lightCol: 0xdec87a,
+      ambientSky: 0x809475,
+      ambientGround: 0x1a1f16,
+      ashCol: 0xc8cf82,
       bossName: 'La Matriarca de Bruma',
       bossHp: 96,
       bossDmg: 6,
-      bossCol: 0x10b981
+      bossCol: 0x627d49
     },
     {
       num: 3,
       name: 'El Osario Profundo',
-      floorCol: 0x2d2336,
-      wallCol: 0x453554,
-      trimCol: 0xa855f7,
-      fogCol: 0x0f0a16,
-      fogDensity: 0.023,
-      lightCol: 0xc084fc,
-      ambientSky: 0xa78bfa,
-      ambientGround: 0x1a1024,
-      ashCol: 0xd8b4fe,
+      floorCol: 0x453b2c,
+      wallCol: 0x302922,
+      trimCol: 0x8c6d42,
+      fogCol: 0x171310,
+      fogDensity: 0.021,
+      lightCol: 0xebb878,
+      ambientSky: 0x918371,
+      ambientGround: 0x241a13,
+      ashCol: 0xd6ba8c,
       bossName: 'El Inquisidor Hueco',
       bossHp: 130,
       bossDmg: 7,
-      bossCol: 0x8b5cf6
+      bossCol: 0x7a585e
     },
     {
       num: 4,
       name: 'El Santuario de Ceniza',
-      floorCol: 0x2d1a16,
-      wallCol: 0x4c241b,
-      trimCol: 0xf97316,
-      fogCol: 0x140705,
+      floorCol: 0x3d281f,
+      wallCol: 0x291a15,
+      trimCol: 0x9e592d,
+      fogCol: 0x170f0c,
       fogDensity: 0.017,
-      lightCol: 0xfb923c,
-      ambientSky: 0xfca5a5,
-      ambientGround: 0x3b0f06,
-      ashCol: 0xfd8b37,
+      lightCol: 0xff9847,
+      ambientSky: 0xb0805d,
+      ambientGround: 0x2c140d,
+      ashCol: 0xe6a15c,
       bossName: 'El Devorador de Ceniza',
       bossHp: 175,
       bossDmg: 8,
-      bossCol: 0xea580c
+      bossCol: 0xa64123
     }
   ];
 
   const BIOME_SUBTHEMES = {
     1: [
-      { name: 'Las Criptas Húmedas', floorCol: 0x2a2f3d, wallCol: 0x3b4252, trimCol: 0x525c70, fogCol: 0x0d1018, lightCol: 0xff9f45 },
-      { name: 'La Cisterna Anegada', floorCol: 0x22303c, wallCol: 0x2f4354, trimCol: 0x38bdf8, fogCol: 0x09131c, lightCol: 0x7dd3fc },
-      { name: 'Celdas de Hierro Negro', floorCol: 0x2b272a, wallCol: 0x3f373c, trimCol: 0xd97706, fogCol: 0x120d10, lightCol: 0xfb923c }
+      { name: 'Las Criptas Húmedas', floorCol: 0x3b4032, wallCol: 0x2c3029, trimCol: 0x736342, fogCol: 0x161918, lightCol: 0xffd089 },
+      { name: 'El Bastión Musgoso', floorCol: 0x363d34, wallCol: 0x262c28, trimCol: 0x6a6345, fogCol: 0x141918, lightCol: 0xe8cb8e },
+      { name: 'Riscos de Bronce y Hierro', floorCol: 0x42392e, wallCol: 0x2e2822, trimCol: 0x7d623b, fogCol: 0x181410, lightCol: 0xffbd70 }
     ],
     2: [
-      { name: 'Las Galerías Fúngicas', floorCol: 0x1f312b, wallCol: 0x2b453a, trimCol: 0x34d399, fogCol: 0x081410, lightCol: 0x4ade80 },
-      { name: 'El Nido Bioluminiscente', floorCol: 0x1c2f34, wallCol: 0x244248, trimCol: 0x2dd4bf, fogCol: 0x061517, lightCol: 0x5eead4 }
+      { name: 'Las Galerías Fúngicas', floorCol: 0x333c29, wallCol: 0x252c22, trimCol: 0x7a5436, fogCol: 0x131915, lightCol: 0xdec87a },
+      { name: 'La Cañada Brumosa', floorCol: 0x2e3730, wallCol: 0x222925, trimCol: 0x785c3d, fogCol: 0x121817, lightCol: 0xcfd17d }
     ],
     3: [
-      { name: 'El Osario Profundo', floorCol: 0x2d2336, wallCol: 0x453554, trimCol: 0xa855f7, fogCol: 0x0f0a16, lightCol: 0xc084fc },
-      { name: 'La Catedral Sepultada', floorCol: 0x2a1f2d, wallCol: 0x422d44, trimCol: 0xe879f9, fogCol: 0x130916, lightCol: 0xf0abfc }
+      { name: 'El Osario Profundo', floorCol: 0x453b2c, wallCol: 0x302922, trimCol: 0x8c6d42, fogCol: 0x171310, lightCol: 0xebb878 },
+      { name: 'Termópilas de Ceniza', floorCol: 0x4a3926, wallCol: 0x33271d, trimCol: 0x99703b, fogCol: 0x19130d, lightCol: 0xf2b56b }
     ],
     4: [
-      { name: 'El Santuario de Ceniza', floorCol: 0x2d1a16, wallCol: 0x4c241b, trimCol: 0xf97316, fogCol: 0x140705, lightCol: 0xfb923c },
-      { name: 'El Trono de Magma', floorCol: 0x331612, wallCol: 0x572017, trimCol: 0xef4444, fogCol: 0x1a0605, lightCol: 0xf87171 }
+      { name: 'El Santuario de Ceniza', floorCol: 0x3d281f, wallCol: 0x291a15, trimCol: 0x9e592d, fogCol: 0x170f0c, lightCol: 0xff9847 },
+      { name: 'La Forja del Abismo', floorCol: 0x38221b, wallCol: 0x261713, trimCol: 0xa8602c, fogCol: 0x180e0a, lightCol: 0xff8533 }
     ]
   };
 
@@ -763,12 +765,12 @@
 
   const LOOT_TABLE = [
     // Armas (slot: 'weapon')
-    { id: 'hachuela_dentada', name: 'Hachuela Dentada', slot: 'weapon', silhouette: 'axe', rarity: 'Común', minFloor: 1, bonusDmg: 1, bonusArmor: 0, bonusHp: 0, bleedChance: 0.22, critChance: 0.04, visualColor: 0xdc2626 },
-    { id: 'filo_ceniza', name: 'Filo de Ceniza', slot: 'weapon', silhouette: 'saber', rarity: 'Raro', minFloor: 1, bonusDmg: 2, bonusArmor: 0, bonusHp: 0, bleedChance: 0.18, critChance: 0.05, visualColor: 0xf97316 },
-    { id: 'daga_cripta', name: 'Colmillo de Cripta', slot: 'weapon', silhouette: 'dagger', rarity: 'Raro', minFloor: 1, bonusDmg: 2, bonusArmor: 0, bonusHp: 0, bleedChance: 0.20, critChance: 0.10, visualColor: 0x38bdf8 },
-    { id: 'hoja_sanguinaria', name: 'Hoja Sanguinaria', slot: 'weapon', silhouette: 'bloodblade', rarity: 'Épico', minFloor: 2, bonusDmg: 3, bonusArmor: 0, bonusHp: 0, bleedChance: 0.35, critChance: 0.08, visualColor: 0xef4444 },
-    { id: 'báculo_umbral', name: 'Báculo del Umbral', slot: 'weapon', silhouette: 'staff', rarity: 'Épico', minFloor: 2, bonusDmg: 3, bonusArmor: 0, bonusHp: 0, bleedChance: 0.08, critChance: 0.12, visualColor: 0xa855f7 },
-    { id: 'espadon_devorador', name: 'Espadón del Devorador', slot: 'weapon', silhouette: 'greatsword', rarity: 'Legendario', minFloor: 3, bonusDmg: 4, bonusArmor: 0, bonusHp: 0, bleedChance: 0.30, critChance: 0.12, visualColor: 0xfbbf24 },
+    { id: 'hachuela_dentada', name: 'Hachuela Dentada', slot: 'weapon', silhouette: 'axe', reach: 2.35, rarity: 'Común', minFloor: 1, bonusDmg: 1, bonusArmor: 0, bonusHp: 0, bleedChance: 0.22, critChance: 0.04, visualColor: 0xdc2626 },
+    { id: 'filo_ceniza', name: 'Filo de Ceniza', slot: 'weapon', silhouette: 'saber', reach: 2.65, rarity: 'Raro', minFloor: 1, bonusDmg: 2, bonusArmor: 0, bonusHp: 0, bleedChance: 0.18, critChance: 0.05, visualColor: 0xf97316 },
+    { id: 'daga_cripta', name: 'Colmillo de Cripta', slot: 'weapon', silhouette: 'dagger', reach: 1.95, rarity: 'Raro', minFloor: 1, bonusDmg: 2, bonusArmor: 0, bonusHp: 0, bleedChance: 0.20, critChance: 0.10, visualColor: 0x38bdf8 },
+    { id: 'hoja_sanguinaria', name: 'Hoja Sanguinaria', slot: 'weapon', silhouette: 'bloodblade', reach: 2.8, rarity: 'Épico', minFloor: 2, bonusDmg: 3, bonusArmor: 0, bonusHp: 0, bleedChance: 0.35, critChance: 0.08, visualColor: 0xef4444 },
+    { id: 'báculo_umbral', name: 'Báculo del Umbral', slot: 'weapon', silhouette: 'staff', reach: 2.85, rarity: 'Épico', minFloor: 2, bonusDmg: 3, bonusArmor: 0, bonusHp: 0, bleedChance: 0.08, critChance: 0.12, visualColor: 0xa855f7 },
+    { id: 'espadon_devorador', name: 'Espadón del Devorador', slot: 'weapon', silhouette: 'greatsword', reach: 3.3, rarity: 'Legendario', minFloor: 3, bonusDmg: 4, bonusArmor: 0, bonusHp: 0, bleedChance: 0.30, critChance: 0.12, visualColor: 0xfbbf24 },
     { id: 'cota_remendada', name: 'Cota de Hierro Negro', slot: 'armor', silhouette: 'mail', rarity: 'Común', minFloor: 1, bonusDmg: 0, bonusArmor: 1, bonusHp: 2, bleedChance: 0, critChance: 0, visualColor: 0x94a3b8 },
     { id: 'coraza_hierro', name: 'Coraza del Carcelero', slot: 'armor', silhouette: 'plate', rarity: 'Raro', minFloor: 1, bonusDmg: 0, bonusArmor: 2, bonusHp: 2, bleedChance: 0, critChance: 0, visualColor: 0x38bdf8 },
     { id: 'manto_esporas', name: 'Armadura de Esporas Vivas', slot: 'armor', silhouette: 'cloak', rarity: 'Épico', minFloor: 2, bonusDmg: 0, bonusArmor: 2, bonusHp: 4, bleedChance: 0, critChance: 0.04, visualColor: 0x10b981 },
