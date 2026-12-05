@@ -747,8 +747,434 @@
     return glowSpriteTex;
   }
 
+  // ==================== RIGGED GLB CHARACTERS (CC0) ====================
+  const modelState = { status: 'idle', scene: null, anims: {} };
+  const ambientRigs = [];
+  let ambientClock = 0;
+
+  function preloadModels() {
+    if (modelState.status === 'ready') return Promise.resolve(true);
+    if (modelState.status === 'failed') return Promise.resolve(false);
+    if (typeof THREE.GLTFLoader !== 'function' || typeof THREE.SkeletonUtils === 'undefined') {
+      modelState.status = 'failed';
+      return Promise.resolve(false);
+    }
+    modelState.status = 'loading';
+    return new Promise((resolve) => {
+      const loader = new THREE.GLTFLoader();
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        modelState.status = ok ? 'ready' : 'failed';
+        resolve(ok);
+      };
+      const timer = setTimeout(() => finish(false), 14000);
+      loader.load('models/UAL1_Standard.glb', (gltf) => {
+        clearTimeout(timer);
+        modelState.scene = gltf.scene;
+        modelState.anims = {};
+        (gltf.animations || []).forEach((clip) => { modelState.anims[clip.name] = clip; });
+        finish(!!modelState.anims.Idle_Loop);
+      }, undefined, () => {
+        clearTimeout(timer);
+        finish(false);
+      });
+    });
+  }
+
+  function modelsReady() { return modelState.status === 'ready'; }
+  function modelsStatus() { return modelState.status; }
+  function trackAmbientRig(rig) {
+    if (rig && ambientRigs.indexOf(rig) < 0) ambientRigs.push(rig);
+  }
+
+  function findBone(root, name) {
+    let found = null;
+    root.traverse((o) => { if (!found && o.name === name) found = o; });
+    return found;
+  }
+
+  function paintSkinned(root, color, metal) {
+    const mats = [];
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      o.castShadow = true;
+      o.frustumCulled = true;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      const cloned = list.map((src) => {
+        const m = src.clone();
+        const joint = src.name === 'M_Joints';
+        m.name = src.name;
+        m.color.setHex(joint ? 0x2a241c : color);
+        m.roughness = joint ? 0.78 : (metal ? 0.46 : 0.72);
+        m.metalness = joint ? 0.08 : (metal ? 0.34 : 0.06);
+        m.emissive = new THREE.Color(0x000000);
+        m.emissiveIntensity = 0;
+        mats.push(m);
+        return m;
+      });
+      o.material = Array.isArray(o.material) ? cloned : cloned[0];
+    });
+    return mats;
+  }
+
+  function alignPivotToForward(bone, pivot) {
+    bone.updateMatrixWorld(true);
+    const worldQ = new THREE.Quaternion();
+    bone.getWorldQuaternion(worldQ);
+    const localFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(worldQ.clone().invert());
+    if (localFwd.lengthSq() < 1e-6) return;
+    pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), localFwd.normalize());
+  }
+
+  function dressWeapon(archetype, accent) {
+    const g = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc5ccd4, roughness: 0.42, metalness: 0.28 });
+    const trim = new THREE.MeshStandardMaterial({ color: accent || 0xd4b157, roughness: 0.4, metalness: 0.22 });
+    const grip = new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 0.8, metalness: 0.05 });
+    const put = (mesh, z) => { mesh.position.z = z; g.add(mesh); return mesh; };
+    if (archetype === 'vigia') {
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.02, 6, 12, Math.PI), grip);
+      bow.rotation.y = Math.PI / 2;
+      bow.position.z = 0.2;
+      g.add(bow);
+    } else if (archetype === 'tejedor' || archetype === 'boticaria' || archetype === 'pielcambiante' || archetype === 'acolyte') {
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.15, 7), grip), 0.4).rotation.x = Math.PI / 2;
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), trim);
+      orb.position.z = 0.95;
+      g.add(orb);
+    } else if (archetype === 'brute' || archetype === 'boss1' || archetype === 'tor_tos') {
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.55, 6), grip), 0.2).rotation.x = Math.PI / 2;
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 4), steel);
+      blade.scale.y = 0.35;
+      blade.rotation.x = Math.PI / 2;
+      blade.position.set(0.08, 0, 0.55);
+      g.add(blade);
+    } else if (archetype === 'werewolf' || archetype === 'bestia_ceniza' || archetype === 'tor_sed') {
+      [-0.05, 0, 0.05].forEach((x) => {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.28, 4), steel);
+        claw.rotation.x = Math.PI / 2;
+        claw.position.set(x, 0, 0.22);
+        g.add(claw);
+      });
+    } else if (archetype === 'rastreacriptas' || archetype === 'goblin' || archetype === 'sin_maestro' || archetype === 'cantor') {
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.1, 5), grip), 0.04).rotation.x = Math.PI / 2;
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.32, 5), steel);
+      blade.scale.y = 0.4;
+      blade.rotation.x = Math.PI / 2;
+      blade.position.z = 0.24;
+      g.add(blade);
+    } else if (archetype === 'centinela') {
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.7, 6), grip), 0.25).rotation.x = Math.PI / 2;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), steel);
+      head.position.z = 0.62;
+      g.add(head);
+    } else {
+      put(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.16, 6), grip), 0.06).rotation.x = Math.PI / 2;
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.03), trim);
+      guard.position.z = 0.16;
+      g.add(guard);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, 0.72), steel);
+      blade.position.z = 0.52;
+      g.add(blade);
+    }
+    return g;
+  }
+
+  function dressOffhand(archetype, accent) {
+    const g = new THREE.Group();
+    if (archetype === 'cenizero') {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0x8c161c, roughness: 0.7, metalness: 0.08 }));
+      disc.rotation.z = Math.PI / 2;
+      g.add(disc);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.02, 6, 16), new THREE.MeshStandardMaterial({ color: 0x9a7538, roughness: 0.45, metalness: 0.3 }));
+      rim.rotation.y = Math.PI / 2;
+      g.add(rim);
+    } else if (archetype === 'centinela' || archetype === 'brute') {
+      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.62, 14, 1, false, -0.7, 1.4), new THREE.MeshStandardMaterial({ color: 0x8d939a, roughness: 0.55, metalness: 0.25 }));
+      face.rotation.x = Math.PI / 2;
+      g.add(face);
+    } else if (archetype === 'rastreacriptas' || archetype === 'werewolf' || archetype === 'goblin') {
+      g.add(dressWeapon(archetype, accent));
+    }
+    return g;
+  }
+
+  function dressHead(headBone, archetype, color, accent) {
+    const hooded = archetype === 'rastreacriptas' || archetype === 'vigia' || archetype === 'cantor' || archetype === 'acolyte' || archetype === 'ghost' || archetype === 'pielcambiante' || archetype === 'tejedora' || archetype === 'merchant' || archetype === 'brute';
+    const mat = new THREE.MeshStandardMaterial({
+      color: hooded ? color : (archetype === 'cenizero' ? 0x9a7538 : 0x8d939a),
+      roughness: hooded ? 0.82 : 0.48,
+      metalness: hooded ? 0.04 : 0.3,
+      side: THREE.DoubleSide
+    });
+    if (hooded) {
+      const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10, 0.4, Math.PI * 1.7, 0.15, Math.PI * 0.7), mat);
+      cowl.position.set(0, 0.02, -0.02);
+      headBone.add(cowl);
+      return;
+    }
+    if (archetype === 'goblin') {
+      for (let s = -1; s <= 1; s += 2) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 4), mat);
+        ear.position.set(s * 0.12, 0.02, 0);
+        ear.rotation.z = s * -1.2;
+        headBone.add(ear);
+      }
+      return;
+    }
+    if (archetype === 'werewolf' || archetype === 'bestia_ceniza') {
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 0.8 }));
+      snout.scale.set(0.8, 0.6, 1.5);
+      snout.position.set(0, -0.02, 0.1);
+      headBone.add(snout);
+      for (let s = -1; s <= 1; s += 2) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.16, 4), new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.8 }));
+        ear.position.set(s * 0.08, 0.12, 0);
+        headBone.add(ear);
+      }
+      return;
+    }
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
+    helm.position.y = 0.04;
+    headBone.add(helm);
+    if (archetype === 'cenizero') {
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.16, 5), new THREE.MeshStandardMaterial({ color: 0x8c161c, roughness: 0.8 }));
+      plume.position.y = 0.16;
+      headBone.add(plume);
+    } else if (archetype === 'centinela') {
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.012, 0.02), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+      slit.position.set(0, 0.02, 0.11);
+      headBone.add(slit);
+    }
+    if (archetype === 'vampire') {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.18, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.75, side: THREE.DoubleSide }));
+      collar.position.y = -0.12;
+      headBone.add(collar);
+    }
+  }
+
+  function dressTorso(spine, archetype, color, metal) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: metal ? 0x8d939a : color,
+      roughness: metal ? 0.48 : 0.8,
+      metalness: metal ? 0.32 : 0.04,
+      side: THREE.DoubleSide
+    });
+    if (metal) {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.06), mat);
+      plate.position.set(0, 0.02, 0.1);
+      spine.add(plate);
+    } else if (archetype !== 'werewolf' && archetype !== 'bestia_ceniza') {
+      const tabard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.02), mat);
+      tabard.position.set(0, -0.12, 0.1);
+      spine.add(tabard);
+    }
+  }
+
+  function buildSkinnedRig(opts) {
+    const archetype = opts.archetype || 'cenizero';
+    const color = opts.color !== undefined ? opts.color : 0xea580c;
+    const accent = opts.accent !== undefined ? opts.accent : 0xfdba74;
+    const scale = opts.scale || 1;
+    const metal = archetype === 'cenizero' || archetype === 'centinela' || archetype === 'brute' || archetype === 'boss1' || archetype === 'arquitecto';
+    if (!modelState.scene || typeof THREE.SkeletonUtils === 'undefined') return null;
+
+    const root = new THREE.Group();
+    const bodyPivot = new THREE.Group();
+    root.add(bodyPivot);
+    const holder = new THREE.Group();
+    holder.scale.setScalar(scale);
+    bodyPivot.add(holder);
+
+    const clone = THREE.SkeletonUtils.clone(modelState.scene);
+    holder.add(clone);
+    clone.updateMatrixWorld(true);
+    const flashMats = paintSkinned(clone, color, metal);
+
+    const headBone = findBone(clone, 'Head');
+    const handR = findBone(clone, 'hand_r');
+    const handL = findBone(clone, 'hand_l');
+    const spine = findBone(clone, 'spine_02') || findBone(clone, 'spine_01');
+
+    const weaponPivot = new THREE.Group();
+    const offhandPivot = new THREE.Group();
+    const baseWeaponGroup = new THREE.Group();
+    const equippedWeaponGroup = new THREE.Group();
+    const baseOffhandGroup = new THREE.Group();
+    const equippedOffhandGroup = new THREE.Group();
+    weaponPivot.add(baseWeaponGroup);
+    weaponPivot.add(equippedWeaponGroup);
+    offhandPivot.add(baseOffhandGroup);
+    offhandPivot.add(equippedOffhandGroup);
+    if (handR) {
+      alignPivotToForward(handR, weaponPivot);
+      weaponPivot.position.set(0.02, 0.06, 0.04);
+      handR.add(weaponPivot);
+    } else bodyPivot.add(weaponPivot);
+    if (handL) {
+      alignPivotToForward(handL, offhandPivot);
+      offhandPivot.position.set(-0.02, 0.05, 0.04);
+      handL.add(offhandPivot);
+    } else bodyPivot.add(offhandPivot);
+    baseWeaponGroup.add(dressWeapon(archetype, accent));
+    baseOffhandGroup.add(dressOffhand(archetype, accent));
+
+    const equippedArmorGroup = new THREE.Group();
+    const equippedCloakGroup = new THREE.Group();
+    const equippedAmuletGroup = new THREE.Group();
+    const equippedRelicGroup = new THREE.Group();
+    const armorUpgradeGroup = new THREE.Group();
+    const relicOrbGroup = new THREE.Group();
+    armorUpgradeGroup.visible = false;
+    relicOrbGroup.visible = false;
+    const armorUpgradeMat = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.5, metalness: 0.2 });
+    const relicMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xfbbf24, emissiveIntensity: 0.4, roughness: 0.35 });
+    if (spine) {
+      spine.add(equippedArmorGroup);
+      spine.add(equippedCloakGroup);
+      spine.add(armorUpgradeGroup);
+    } else bodyPivot.add(equippedArmorGroup);
+    bodyPivot.add(equippedAmuletGroup);
+    bodyPivot.add(relicOrbGroup);
+    relicOrbGroup.add(equippedRelicGroup);
+
+    const mixer = new THREE.AnimationMixer(clone);
+    const actions = {};
+    Object.keys(modelState.anims).forEach((name) => {
+      const act = mixer.clipAction(modelState.anims[name]);
+      act.enabled = true;
+      act.setEffectiveWeight(0);
+      act.play();
+      actions[name] = act;
+    });
+    if (actions.Idle_Loop) {
+      actions.Idle_Loop.reset();
+      actions.Idle_Loop.setEffectiveWeight(1);
+      actions.Idle_Loop.play();
+      actions.Idle_Loop.time = 0.35;
+    }
+    mixer.update(0.05);
+    if (headBone) dressHead(headBone, archetype, color, accent);
+    if (spine) dressTorso(spine, archetype, color, metal);
+
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.42 * Math.max(0.72, scale), 14),
+      new THREE.MeshBasicMaterial({ color: 0x05060a, transparent: true, opacity: 0.4, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.03;
+    root.add(shadow);
+
+    const dummy = () => new THREE.Group();
+    const reach = (archetype === 'cenizero' || archetype === 'arquitecto' || archetype === 'boss4') ? 1.48 * scale
+      : (archetype === 'brute' || archetype === 'boss1') ? 1.35 * scale
+      : (archetype === 'rastreacriptas' || archetype === 'goblin') ? 0.95 * scale
+      : 1.1 * scale;
+    const swing = (archetype === 'vigia') ? 'bow'
+      : (archetype === 'centinela' || archetype === 'brute' || archetype === 'boss1') ? 'hammer'
+      : (archetype === 'tejedor' || archetype === 'boticaria' || archetype === 'acolyte' || archetype === 'pielcambiante') ? 'staff'
+      : (archetype === 'rastreacriptas' || archetype === 'goblin' || archetype === 'cantor' || archetype === 'sin_maestro') ? 'dagger'
+      : (archetype === 'werewolf' || archetype === 'bestia_ceniza' || archetype === 'tor_sed') ? 'beast'
+      : 'cleave';
+
+    return {
+      root, bodyPivot, head: dummy(), leftArm: dummy(), rightArm: dummy(),
+      leftLeg: dummy(), rightLeg: dummy(), leftKnee: dummy(), rightKnee: dummy(),
+      leftFoot: dummy(), rightFoot: dummy(), leftElbow: dummy(), rightElbow: dummy(),
+      weaponPivot, offhandPivot, capePivot: dummy(), capeMidPivot: dummy(), capeLowPivot: dummy(),
+      baseWeaponGroup, equippedWeaponGroup, baseOffhandGroup, equippedOffhandGroup,
+      equippedArmorGroup, equippedCloakGroup, equippedAmuletGroup, equippedRelicGroup,
+      armorUpgradeGroup, armorUpgradeMat, relicOrbGroup, relicMat, weaponGlowMats: [],
+      woundGroup: dummy(), breakableArmor: null, armorBroken: false, floatingParts: [],
+      materialsForFlash: flashMats.map((m) => ({ mat: m, baseEmissive: m.emissive.clone(), baseIntensity: m.emissiveIntensity || 0 })),
+      hitFlashTimer: 0, walkPhase: 0, attackAnim: 0, attackDur: 0.34, skillAnim: 0, dying: 0,
+      swing, rollPhase: 0, recoilX: 0, recoilZ: 0, recoilVX: 0, recoilVZ: 0,
+      archetype, primaryColor: color, scale, baseWeaponReach: reach, weaponReach: reach,
+      groundShadow: shadow,
+      mixer, actions, _clipName: 'Idle_Loop', skinned: true, hitPulse: 0,
+      hitZones: {
+        head: { name: 'cabeza', y: 1.7 * scale, radius: 0.16 * scale },
+        torso: { name: 'torso', y: 1.15 * scale, radius: 0.22 * scale },
+        pelvis: { name: 'cintura', y: 0.9 * scale, radius: 0.16 * scale },
+        arm: { name: 'brazo', y: 1.25 * scale, radius: 0.08 * scale },
+        leg: { name: 'pierna', y: 0.45 * scale, radius: 0.09 * scale }
+      }
+    };
+  }
+
+  function fadeSkinned(rig, name, fade, rate) {
+    const next = rig.actions && rig.actions[name];
+    if (!next) return;
+    const same = rig._clipName === name;
+    next.enabled = true;
+    next.setEffectiveTimeScale(rate == null ? 1 : rate);
+    next.paused = false;
+    if (!same) {
+      next.reset().setEffectiveWeight(1).fadeIn(fade).play();
+      if (rig._clip && rig._clip !== next) rig._clip.fadeOut(fade);
+      rig._clip = next;
+      rig._clipName = name;
+    }
+  }
+
+  function driveSkinned(rig, speedMag, dt, state) {
+    const moving = speedMag > 0.35;
+    const air = !!(state && state.airborne);
+    const dashing = !!(state && state.dashing);
+    const dying = rig.dying > 0 || rig.deathPose != null;
+    let loco = 'Idle_Loop';
+    let rate = 1;
+    if (moving) {
+      if (speedMag < 2.3) {
+        loco = 'Walk_Loop';
+        rate = Math.min(1.65, Math.max(0.72, speedMag / 1.2));
+      } else if (speedMag < 4.6) {
+        loco = 'Jog_Fwd_Loop';
+        rate = Math.min(1.55, Math.max(0.8, speedMag / 2.5));
+      } else {
+        loco = 'Sprint_Loop';
+        rate = Math.min(1.45, Math.max(0.85, speedMag / 4.8));
+      }
+    }
+    if (dying && rig.actions.Death01) {
+      const act = rig.actions.Death01;
+      if (rig._clipName !== 'Death01') fadeSkinned(rig, 'Death01', 0.12, 0);
+      const p = rig.deathPose != null ? Math.max(0, Math.min(1, rig.deathPose)) : Math.min(1, rig.dying);
+      act.setEffectiveTimeScale(0);
+      act.time = p * (act.getClip().duration || 2.4);
+    } else if (rig.attackAnim > 0.02) {
+      const kind = rig.swing || 'cleave';
+      const clip = (kind === 'dagger') ? 'Punch_Jab'
+        : (kind === 'beast') ? 'Punch_Cross'
+        : (kind === 'staff' || kind === 'bow' || kind === 'fan') ? 'Spell_Simple_Shoot'
+        : 'Sword_Attack';
+      if (rig._clipName !== clip) fadeSkinned(rig, clip, 0.06, 0);
+      const act = rig.actions[clip];
+      if (act) {
+        act.setEffectiveTimeScale(0);
+        act.time = (1 - rig.attackAnim) * (act.getClip().duration || 1);
+      }
+    } else if (dashing && rig.actions.Roll) {
+      fadeSkinned(rig, 'Roll', 0.08, 2.1);
+    } else if (air && rig.actions.Jump_Loop) {
+      fadeSkinned(rig, 'Jump_Loop', 0.12, 1);
+    } else if (rig.hitPulse > 0 && rig.actions.Hit_Chest && speedMag < 0.4) {
+      fadeSkinned(rig, 'Hit_Chest', 0.05, 1.3);
+      rig.hitPulse = Math.max(0, rig.hitPulse - dt);
+    } else {
+      fadeSkinned(rig, loco, moving ? 0.16 : 0.22, rate);
+    }
+    rig.mixer.update(dt);
+  }
+
   // ==================== ARTICULATED 3D CHARACTER RIGS ====================
   function createEntityRig(opts) {
+    if (modelState.status === 'ready' && opts && opts.archetype !== 'swarm' && opts.archetype !== 'boss_spider') {
+      const skinned = buildSkinnedRig(opts);
+      if (skinned) return skinned;
+    }
     const {
       kind = 'hero', // 'hero' | 'enemy' | 'boss' | 'overlord'
       archetype = 'cenizero',
@@ -2563,6 +2989,7 @@
   function triggerHitFlash(rig, duration) {
     if (!rig) return;
     rig.hitFlashTimer = Math.max(rig.hitFlashTimer || 0, duration || 0.12);
+    rig.hitPulse = Math.max(rig.hitPulse || 0, 0.28);
   }
 
   function updateEntityAnimation(rig, speedMag, dt, state) {
@@ -2644,6 +3071,11 @@
       }
       rig.leftLeg.rotation.z = isMoving ? s * 0.28 : 0;
       rig.rightLeg.rotation.z = isMoving ? -s * 0.28 : 0;
+      return;
+    }
+
+    if (rig.mixer) {
+      driveSkinned(rig, speedMag, dt, state);
       return;
     }
 
@@ -3328,6 +3760,13 @@
 
   function renderFrame() {
     if (!renderer || !scene || !camera) return;
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const adt = ambientClock ? Math.min(0.05, (now - ambientClock) / 1000) : 0.016;
+    ambientClock = now;
+    for (let i = 0; i < ambientRigs.length; i++) {
+      const rig = ambientRigs[i];
+      if (rig && rig.mixer && !rig._clipDriven) driveSkinned(rig, 0, adt, {});
+    }
     if (currentQuality.bloom && sceneRT && bloomRT_A && bloomRT_B) {
       renderer.setRenderTarget(sceneRT);
       renderer.clear();
@@ -3417,6 +3856,10 @@
     getMagmaTexture,
     getGlowSpriteTexture,
     createEntityRig,
+    preloadModels,
+    modelsReady,
+    modelsStatus,
+    trackAmbientRig,
     applyGearVisuals,
     getWeaponWorldSegment,
     updateBattleDamageVisuals,

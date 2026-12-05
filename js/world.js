@@ -588,19 +588,32 @@
       counter.position.set(0, 0.35, 0.22);
       counter.castShadow = true;
       grp.add(counter);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.7, 12), cloakMat);
-      body.position.set(0, 0.72, -0.28);
-      grp.add(body);
-      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), leatherMat);
-      shoulder.scale.set(1.3, 0.6, 0.9);
-      shoulder.position.set(0, 1.05, -0.28);
-      grp.add(shoulder);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), leatherMat);
-      head.position.set(0, 1.28, -0.28);
-      grp.add(head);
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65), cloakMat);
-      hood.position.set(0, 1.32, -0.3);
-      grp.add(hood);
+      if (Gfx.modelsReady && Gfx.modelsReady()) {
+        const fig = Gfx.createEntityRig({
+          kind: 'npc',
+          archetype: 'merchant',
+          color: 0x1e293b,
+          accent: 0xfacc15,
+          scale: 0.96
+        });
+        fig.root.position.set(0, 0, -0.42);
+        grp.add(fig.root);
+        if (fig.mixer) Gfx.trackAmbientRig(fig);
+      } else {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.7, 12), cloakMat);
+        body.position.set(0, 0.72, -0.28);
+        grp.add(body);
+        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), leatherMat);
+        shoulder.scale.set(1.3, 0.6, 0.9);
+        shoulder.position.set(0, 1.05, -0.28);
+        grp.add(shoulder);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), leatherMat);
+        head.position.set(0, 1.28, -0.28);
+        grp.add(head);
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65), cloakMat);
+        hood.position.set(0, 1.32, -0.3);
+        grp.add(hood);
+      }
       const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), glowMat);
       lantern.position.set(0.48, 0.98, 0.32);
       grp.add(lantern);

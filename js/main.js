@@ -4418,5 +4418,17 @@
 
     if (animFrameId) cancelAnimationFrame(animFrameId);
     animFrameId = requestAnimationFrame(tick);
+    const statusEl = document.getElementById('model-load-status');
+    const startBtn = document.getElementById('btn-start-game');
+    Gfx.preloadModels().then((ok) => {
+      if (!statusEl) return;
+      if (ok) {
+        statusEl.textContent = 'Guerreros listos.';
+        if (startBtn) startBtn.disabled = false;
+      } else {
+        statusEl.textContent = 'No se pudieron cargar los modelos. Se usan las figuras de reserva.';
+        if (startBtn) startBtn.disabled = false;
+      }
+    });
   });
 })();
