@@ -769,16 +769,25 @@
         modelState.status = ok ? 'ready' : 'failed';
         resolve(ok);
       };
-      const timer = setTimeout(() => finish(false), 14000);
-      loader.load('models/UAL1_Standard.glb', (gltf) => {
+      const timer = setTimeout(() => finish(false), 20000);
+      const loadOne = (url) => new Promise((res) => {
+        loader.load(url, (gltf) => res(gltf), undefined, () => res(null));
+      });
+      Promise.all([
+        loadOne('models/UAL1_Standard.glb'),
+        loadOne('models/outfits/Male_Ranger.gltf'),
+        loadOne('models/outfits/Male_Peasant.gltf')
+      ]).then(([anim, ranger, peasant]) => {
         clearTimeout(timer);
-        modelState.scene = gltf.scene;
+        if (!anim) { finish(false); return; }
+        modelState.scene = anim.scene;
         modelState.anims = {};
-        (gltf.animations || []).forEach((clip) => { modelState.anims[clip.name] = clip; });
+        (anim.animations || []).forEach((clip) => { modelState.anims[clip.name] = clip; });
+        modelState.outfits = {
+          ranger: ranger ? ranger.scene : null,
+          peasant: peasant ? peasant.scene : null
+        };
         finish(!!modelState.anims.Idle_Loop);
-      }, undefined, () => {
-        clearTimeout(timer);
-        finish(false);
       });
     });
   }
@@ -795,20 +804,19 @@
     return found;
   }
 
-  function paintSkinned(root, color, metal) {
+  function cloneMats(root, tintHex, skinHex) {
     const mats = [];
     root.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       o.castShadow = true;
-      o.frustumCulled = true;
       const list = Array.isArray(o.material) ? o.material : [o.material];
       const cloned = list.map((src) => {
         const m = src.clone();
-        const joint = src.name === 'M_Joints';
+        const skin = (src.name || '').indexOf('Regular') >= 0 || (src.name || '') === 'M_Joints';
         m.name = src.name;
-        m.color.setHex(joint ? 0x2a241c : color);
-        m.roughness = joint ? 0.78 : (metal ? 0.46 : 0.72);
-        m.metalness = joint ? 0.08 : (metal ? 0.34 : 0.06);
+        m.color.setHex(skin ? (skinHex || 0xb89a7e) : tintHex);
+        m.roughness = skin ? 0.82 : 0.66;
+        m.metalness = skin ? 0.02 : 0.1;
         m.emissive = new THREE.Color(0x000000);
         m.emissiveIntensity = 0;
         mats.push(m);
@@ -817,6 +825,48 @@
       o.material = Array.isArray(o.material) ? cloned : cloned[0];
     });
     return mats;
+  }
+
+  const RANGER_ARCH = {
+    cenizero: 1, rastreacriptas: 1, vigia: 1, centinela: 1, brute: 1, werewolf: 1,
+    stalker: 1, vampire: 1, bestia_ceniza: 1, boss4: 1, boss_champion: 1, tor_cobrador: 1, tor_sed: 1
+  };
+  const TINT = {
+    cenizero: 0x8a6848, rastreacriptas: 0x5e6c74, vigia: 0x556048, centinela: 0x6e747c,
+    tejedor: 0x5a5164, boticaria: 0x4e6254, pielcambiante: 0x6a5642, cantor: 0x645868,
+    sin_maestro: 0x5c564e, brute: 0x4e4944, zombie: 0x556048, vampire: 0x5a3a40,
+    werewolf: 0x524438, goblin: 0x556038, acolyte: 0x463e52, stalker: 0x5e4a3a,
+    merchant: 0x3e4650, ghost: 0x6a6e72
+  };
+
+  function attachOutfit(animRoot, template) {
+    if (!template || typeof THREE.SkeletonUtils === 'undefined') return [];
+    const copy = THREE.SkeletonUtils.clone(template);
+    const byName = {};
+    animRoot.traverse((o) => { if (o.name && !byName[o.name]) byName[o.name] = o; });
+    const found = [];
+    copy.traverse((o) => { if (o.isSkinnedMesh) found.push(o); });
+    found.forEach((mesh) => {
+      const bones = mesh.skeleton.bones.map((b) => byName[b.name]);
+      if (bones.some((b) => !b)) return;
+      mesh.bind(new THREE.Skeleton(bones, mesh.skeleton.boneInverses), mesh.bindMatrix);
+      mesh.position.set(0, 0, 0);
+      mesh.quaternion.identity();
+      mesh.scale.set(1, 1, 1);
+      mesh.castShadow = true;
+      mesh.userData.outfit = true;
+      animRoot.add(mesh);
+    });
+    return found;
+  }
+
+  function placeGrip(hand, pivot) {
+    const finger = hand.children.find((c) => c.name && c.name.indexOf('index_01') === 0);
+    const dir = finger ? finger.position.clone() : new THREE.Vector3(0, 0.08, 0);
+    if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
+    dir.normalize();
+    pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+    pivot.position.copy(dir).multiplyScalar(0.07);
   }
 
   function alignPivotToForward(bone, pivot) {
@@ -901,20 +951,8 @@
     return g;
   }
 
-  function dressHead(headBone, archetype, color, accent) {
-    const hooded = archetype === 'rastreacriptas' || archetype === 'vigia' || archetype === 'cantor' || archetype === 'acolyte' || archetype === 'ghost' || archetype === 'pielcambiante' || archetype === 'tejedora' || archetype === 'merchant' || archetype === 'brute';
-    const mat = new THREE.MeshStandardMaterial({
-      color: hooded ? color : (archetype === 'cenizero' ? 0x9a7538 : 0x8d939a),
-      roughness: hooded ? 0.82 : 0.48,
-      metalness: hooded ? 0.04 : 0.3,
-      side: THREE.DoubleSide
-    });
-    if (hooded) {
-      const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10, 0.4, Math.PI * 1.7, 0.15, Math.PI * 0.7), mat);
-      cowl.position.set(0, 0.02, -0.02);
-      headBone.add(cowl);
-      return;
-    }
+  function dressHead(headBone, archetype) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x6a5a48, roughness: 0.8, metalness: 0.04 });
     if (archetype === 'goblin') {
       for (let s = -1; s <= 1; s += 2) {
         const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 4), mat);
@@ -936,17 +974,10 @@
       }
       return;
     }
-    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
-    helm.position.y = 0.04;
-    headBone.add(helm);
     if (archetype === 'cenizero') {
-      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.16, 5), new THREE.MeshStandardMaterial({ color: 0x8c161c, roughness: 0.8 }));
-      plume.position.y = 0.16;
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0x7a3030, roughness: 0.78 }));
+      plume.position.set(0, 0.16, -0.02);
       headBone.add(plume);
-    } else if (archetype === 'centinela') {
-      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.012, 0.02), new THREE.MeshBasicMaterial({ color: 0x111111 }));
-      slit.position.set(0, 0.02, 0.11);
-      headBone.add(slit);
     }
     if (archetype === 'vampire') {
       const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.18, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.75, side: THREE.DoubleSide }));
@@ -991,12 +1022,21 @@
     const clone = THREE.SkeletonUtils.clone(modelState.scene);
     holder.add(clone);
     clone.updateMatrixWorld(true);
-    const flashMats = paintSkinned(clone, color, metal);
+    const tint = TINT[archetype] || 0x8a8078;
+    const flashMats = cloneMats(clone, 0x8d6b52, 0x8d6b52);
+    const outfitName = RANGER_ARCH[archetype] ? 'ranger' : 'peasant';
+    const outfitSrc = modelState.outfits && modelState.outfits[outfitName];
+    const outfitMeshes = attachOutfit(clone, outfitSrc);
+    flashMats.push.apply(flashMats, cloneMats({ traverse: (fn) => outfitMeshes.forEach(fn) }, tint, 0xb89a7e));
 
     const headBone = findBone(clone, 'Head');
     const handR = findBone(clone, 'hand_r');
     const handL = findBone(clone, 'hand_l');
+    const foreL = findBone(clone, 'lowerarm_l');
     const spine = findBone(clone, 'spine_02') || findBone(clone, 'spine_01');
+    outfitMeshes.forEach((mesh) => {
+      if (mesh.name && mesh.name.indexOf('Head_Hood') >= 0) mesh.visible = archetype !== 'werewolf' && archetype !== 'bestia_ceniza';
+    });
 
     const weaponPivot = new THREE.Group();
     const offhandPivot = new THREE.Group();
@@ -1009,14 +1049,18 @@
     offhandPivot.add(baseOffhandGroup);
     offhandPivot.add(equippedOffhandGroup);
     if (handR) {
-      alignPivotToForward(handR, weaponPivot);
-      weaponPivot.position.set(0.02, 0.06, 0.04);
+      placeGrip(handR, weaponPivot);
       handR.add(weaponPivot);
     } else bodyPivot.add(weaponPivot);
-    if (handL) {
-      alignPivotToForward(handL, offhandPivot);
-      offhandPivot.position.set(-0.02, 0.05, 0.04);
-      handL.add(offhandPivot);
+    const shieldHost = foreL || handL;
+    if (shieldHost) {
+      if (foreL) {
+        offhandPivot.position.set(0.02, 0.16, 0.06);
+        offhandPivot.rotation.set(1.15, 0.35, 0.4);
+      } else {
+        placeGrip(handL, offhandPivot);
+      }
+      shieldHost.add(offhandPivot);
     } else bodyPivot.add(offhandPivot);
     baseWeaponGroup.add(dressWeapon(archetype, accent));
     baseOffhandGroup.add(dressOffhand(archetype, accent));
@@ -1056,8 +1100,7 @@
       actions.Idle_Loop.time = 0.35;
     }
     mixer.update(0.05);
-    if (headBone) dressHead(headBone, archetype, color, accent);
-    if (spine) dressTorso(spine, archetype, color, metal);
+    if (headBone) dressHead(headBone, archetype);
 
     const shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.42 * Math.max(0.72, scale), 14),
@@ -1153,8 +1196,9 @@
       if (rig._clipName !== clip) fadeSkinned(rig, clip, 0.06, 0);
       const act = rig.actions[clip];
       if (act) {
+        const strikeAt = clip === 'Punch_Jab' ? 0.14 : (clip === 'Punch_Cross' ? 0.18 : (clip === 'Spell_Simple_Shoot' ? 0.06 : 0.36));
         act.setEffectiveTimeScale(0);
-        act.time = (1 - rig.attackAnim) * (act.getClip().duration || 1);
+        act.time = Math.min((act.getClip().duration || 1) - 0.02, strikeAt + (1 - rig.attackAnim) * Math.max(0.28, rig.attackDur) * 1.15);
       }
     } else if (dashing && rig.actions.Roll) {
       fadeSkinned(rig, 'Roll', 0.08, 2.1);
