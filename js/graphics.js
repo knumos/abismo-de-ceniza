@@ -771,9 +771,10 @@
 
     const isGhost = archetype === 'ghost';
     const flatOpts = isGhost ? { transparent: true, opacity: 0.78, emissive: color, emissiveIntensity: 0.42 } : {};
-    const primaryMat = regMat(makeToonMat(color, flatOpts));
-    const darkArmorMat = regMat(makeToonMat(isGhost ? 0x1e3a42 : 0x221f1c, Object.assign({ roughness: 0.68 }, flatOpts)));
-    const steelMat = regMat(makeMetalMat(0x7d838a, flatOpts));
+    const ashRim = isGhost ? {} : { emissive: color, emissiveIntensity: 0.05, roughness: 0.62, metalness: 0.08 };
+    const primaryMat = regMat(makeToonMat(color, Object.assign({}, flatOpts, ashRim)));
+    const darkArmorMat = regMat(makeToonMat(isGhost ? 0x1e3a42 : 0x221f1c, Object.assign({ roughness: 0.72, metalness: 0.06 }, flatOpts)));
+    const steelMat = regMat(makeMetalMat(0x8d939a, Object.assign({ roughness: 0.42, metalness: 0.62 }, flatOpts)));
     const bronzeMat = regMat(makeMetalMat(0x9a7538, Object.assign({ roughness: 0.36 }, flatOpts)));
     const crimsonClothMat = regMat(makeToonMat(0x8c161c, { side: THREE.DoubleSide, roughness: 0.82 }));
     const trimMat = regMat(makeMetalMat(accent, { roughness: 0.38 }));
@@ -788,6 +789,10 @@
     const rightLeg = new THREE.Group();
     const leftKnee = new THREE.Group();
     const rightKnee = new THREE.Group();
+    const leftFoot = new THREE.Group();
+    const rightFoot = new THREE.Group();
+    const leftElbow = new THREE.Group();
+    const rightElbow = new THREE.Group();
     const leftArm = new THREE.Group();
     const rightArm = new THREE.Group();
     const head = new THREE.Group();
@@ -918,72 +923,57 @@
       parent.add(mesh);
       return mesh;
     };
-    const buildLeg = (legGrp, kneeGrp, side) => {
-      legGrp.position.set(side * 0.11 * scale, 0.92 * scale, 0);
-      const hip = place(legGrp, geoSph(0.072, 8, 6), darkArmorMat, 0, 0.02, 0);
-      hip.castShadow = true;
-      const thigh = place(legGrp, geoCyl(0.074, 0.056, 0.42, 10), darkArmorMat, 0, -0.21, 0);
+    const buildLeg = (legGrp, kneeGrp, footGrp, side) => {
+      legGrp.position.set(side * 0.1 * scale, 0.9 * scale, 0);
+      const thigh = place(legGrp, geoLathe('thigh', [
+        [0.02, 0.06], [0.078, 0.0], [0.082, -0.1], [0.062, -0.26], [0.048, -0.42], [0.04, -0.48]
+      ], 14), darkArmorMat, 0, 0, 0);
       thigh.castShadow = true;
       thigh.userData.hitZone = 'pierna';
 
-      kneeGrp.position.set(0, -0.45 * scale, 0);
-      const kneeGuard = place(kneeGrp, geoSph(0.062, 8, 6), armorToneMat, 0, 0, 0.03, 1.05, 0.82, 1.2);
-      kneeGuard.userData.hitZone = 'pierna';
-
-      const greave = place(kneeGrp, geoCyl(0.064, 0.044, 0.36, 10), armorToneMat, 0, -0.2, 0.01);
-      greave.castShadow = true;
-      const ridge = place(kneeGrp, geoCyl(0.02, 0.012, 0.28, 6), trimMat, 0, -0.2, 0.05);
-      ridge.userData.hitZone = 'pierna';
-      const ankle = place(kneeGrp, geoSph(0.046, 7, 5), darkArmorMat, 0, -0.38, 0.02);
-      const boot = place(kneeGrp, geoLathe('boot', [
-        [0.015, 0], [0.07, 0.012], [0.062, 0.045], [0.04, 0.08], [0.028, 0.09]
-      ], 8), darkArmorMat, 0, -0.42, 0.02);
-      boot.castShadow = true;
-      ankle.castShadow = true;
-
+      kneeGrp.position.set(0, -0.46 * scale, 0);
+      const calf = place(kneeGrp, geoLathe('calf', [
+        [0.042, 0.06], [0.058, 0.0], [0.07, -0.1], [0.048, -0.24], [0.036, -0.36], [0.032, -0.4]
+      ], 14), armorToneMat, 0, 0, 0.012);
+      calf.castShadow = true;
+      calf.userData.hitZone = 'pierna';
+      footGrp.position.set(0, -0.38 * scale, 0.02 * scale);
+      const foot = place(footGrp, geoLathe('foot', [
+        [0.01, 0.05], [0.04, 0.03], [0.055, 0.0], [0.04, -0.025]
+      ], 10), darkArmorMat, 0, 0, 0.04);
+      foot.scale.z *= 1.7;
+      foot.castShadow = true;
+      const toe = place(footGrp, geoSph(0.028, 8, 6), darkArmorMat, 0, -0.01, 0.09);
+      toe.castShadow = true;
+      kneeGrp.add(footGrp);
       legGrp.add(kneeGrp);
       bodyPivot.add(legGrp);
     };
-    buildLeg(leftLeg, leftKnee, -1);
-    buildLeg(rightLeg, rightKnee, 1);
+    buildLeg(leftLeg, leftKnee, leftFoot, -1);
+    buildLeg(rightLeg, rightKnee, rightFoot, 1);
 
     // Waist, Spartan Belt & Layered Pteruges Tassets
-    const waist = place(bodyPivot, geoCyl(0.13, 0.15, 0.14, 12), darkArmorMat, 0, 0.98, 0);
-    waist.userData.hitZone = 'cintura';
-    place(bodyPivot, geoSph(0.045, 8, 6), trimMat, 0, 0.99, 0.15, 1.1, 0.7, 0.45);
-
-    const tabard = geoArc(0.1, 0.16, 0.34, 2.2);
-    for (let pt = 0; pt < 3; pt++) {
-      const strap = place(bodyPivot, tabard, pt === 1 ? clothMat : armorToneMat, 0, 0.78, 0.02);
-      strap.rotation.y = (pt - 1) * 0.55;
-      strap.rotation.x = 0.08;
-    }
-
-    const torso = place(bodyPivot, geoLathe('torso', [
-      [0.105, -0.29], [0.145, -0.2], [0.12, -0.08], [0.15, 0.04],
-      [0.195, 0.14], [0.188, 0.2], [0.14, 0.26], [0.1, 0.29]
-    ], 14), primaryMat, 0, 1.36, 0);
+    const torso = place(bodyPivot, geoLathe('torsoFlow', [
+      [0.03, -0.48], [0.12, -0.42], [0.145, -0.32], [0.11, -0.18],
+      [0.125, -0.04], [0.168, 0.1], [0.186, 0.2], [0.15, 0.3],
+      [0.09, 0.4], [0.062, 0.5], [0.05, 0.58]
+    ], 16), primaryMat, 0, 1.28, 0);
     torso.castShadow = true;
     torso.userData.hitZone = 'torso';
-
-    const breast = place(bodyPivot, geoSph(1, 10, 8), armorToneMat, 0, 1.42, 0.12, 0.15, 0.13, 0.06);
-    breast.castShadow = true;
-    [1.5, 1.36, 1.24].forEach((by, i) => {
-      const band = place(bodyPivot, geoCyl(0.17 - i * 0.012, 0.17 - i * 0.012, 0.028, 12), armorToneMat, 0, by, 0.04);
-      band.userData.hitZone = 'torso';
-    });
+    const cuirass = place(bodyPivot, geoLathe('cuirass', [
+      [0.1, -0.08], [0.15, 0.02], [0.178, 0.14], [0.16, 0.24], [0.11, 0.3]
+    ], 16), armorToneMat, 0, 1.34, 0.015);
+    cuirass.castShadow = true;
+    cuirass.userData.hitZone = 'torso';
 
     if (archetype === 'tejedor' || archetype === 'boticaria' || archetype === 'cantor' || archetype === 'pielcambiante' || archetype === 'rastreacriptas' || archetype === 'tor_sed' || archetype === 'tor_techo' || archetype === 'ghost') {
       const skirt = place(bodyPivot, geoCyl(0.15, 0.26, 0.48, 14), clothMat, 0, 0.7, 0);
       skirt.castShadow = true;
     }
 
-    const chestTrim = new THREE.Mesh(new THREE.OctahedronGeometry(0.10 * scale, 0), trimMat);
-    chestTrim.scale.set(1.2, 1.4, 0.55);
-    chestTrim.position.set(0, 1.45 * scale, 0.25 * scale);
-    bodyPivot.add(chestTrim);
-
-    place(bodyPivot, geoCyl(0.09, 0.13, 0.09, 12), armorToneMat, 0, 1.69, 0);
+    place(bodyPivot, geoLathe('neck', [
+      [0.055, -0.06], [0.07, 0.0], [0.05, 0.08]
+    ], 12), darkArmorMat, 0, 1.72, 0);
 
     // Heroic Shoulder-Mounted 3-Segment Flowing Cape / Backpack Pivot
     capePivot.position.set(0, 1.64 * scale, -0.20 * scale);
@@ -1068,13 +1058,9 @@
       upgPauldron.rotation.z = s * -0.4;
       armorUpgradeGroup.add(upgPauldron);
 
-      const wingFin = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.30 * scale, 4), armorUpgradeMat);
-      wingFin.position.set(s * 0.51 * scale, 1.78 * scale, -0.04 * scale);
-      wingFin.rotation.z = s * -0.5;
-      armorUpgradeGroup.add(wingFin);
     }
-    const upgChest = new THREE.Mesh(new THREE.OctahedronGeometry(0.14 * scale, 0), armorUpgradeMat);
-    upgChest.scale.set(1.25, 1.55, 0.48);
+    const upgChest = new THREE.Mesh(geoSph(0.08, 8, 6), armorUpgradeMat);
+    upgChest.scale.set(1.15 * scale, 0.7 * scale, 0.4 * scale);
     upgChest.position.set(0, 1.42 * scale, 0.27 * scale);
     armorUpgradeGroup.add(upgChest);
     bodyPivot.add(armorUpgradeGroup);
@@ -1174,17 +1160,20 @@
       plume.castShadow = true;
       head.add(plume);
     } else if (archetype === 'rastreacriptas') {
-      const hood = new THREE.Mesh(new THREE.ConeGeometry(0.26 * scale, 0.42 * scale, 7), primaryMat);
-      hood.position.set(0, 0.13 * scale, -0.05 * scale);
-      hood.rotation.x = -0.28;
+      const hood = new THREE.Mesh(geoSph(0.16, 12, 8), primaryMat);
+      hood.scale.set(1.05 * scale, 0.85 * scale, 1.1 * scale);
+      hood.position.set(0, 0.04 * scale, -0.02 * scale);
       head.add(hood);
       const mask = new THREE.Mesh(geoSph(0.11, 8, 6), darkArmorMat);
       mask.scale.set(1.15 * scale, 0.75 * scale, 0.7 * scale);
       mask.position.set(0, -0.06 * scale, 0.12 * scale);
       head.add(mask);
     } else if (archetype === 'tejedor') {
-      const miter = new THREE.Mesh(new THREE.ConeGeometry(0.24 * scale, 0.48 * scale, 6), primaryMat);
-      miter.position.set(0, 0.22 * scale, -0.02 * scale);
+      const miter = new THREE.Mesh(geoLathe('miter', [
+        [0.1, -0.02], [0.16, 0.06], [0.12, 0.16], [0.04, 0.28], [0.0, 0.34]
+      ], 12), primaryMat);
+      miter.scale.setScalar(scale);
+      miter.position.set(0, 0.08 * scale, -0.02 * scale);
       head.add(miter);
       const beard = new THREE.Mesh(new THREE.ConeGeometry(0.16 * scale, 0.34 * scale, 5), boneMat);
       beard.rotation.x = Math.PI;
@@ -1203,7 +1192,7 @@
       hatCone.position.set(0, 0.32 * scale, -0.02 * scale);
       hatCone.rotation.x = -0.12;
       head.add(hatCone);
-      const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.19 * scale, 7, 6), boneMat);
+      const faceMask = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 10, 8), boneMat);
       faceMask.position.set(0, -0.01 * scale, 0.04 * scale);
       head.add(faceMask);
       const beak = new THREE.Mesh(new THREE.ConeGeometry(0.085 * scale, 0.32 * scale, 5), boneMat);
@@ -1602,27 +1591,27 @@
     const buildArm = (armGrp, side) => {
       armGrp.position.set(side * 0.26 * scale, 1.56 * scale, 0);
       const pauldronGrp = new THREE.Group();
-      const pauldron = place(pauldronGrp, geoSph(1, 10, 8), isBoss ? trimMat : armorToneMat, side * 0.02, 0.05, 0, 0.13, 0.07, 0.11);
+      const pauldron = place(pauldronGrp, geoSph(1, 12, 8), isBoss ? trimMat : armorToneMat, side * 0.03, 0.02, 0, 0.11, 0.065, 0.09);
       pauldron.castShadow = true;
-      const rim = place(pauldronGrp, geoCyl(0.11, 0.11, 0.02, 10), trimMat, side * 0.02, 0.08, 0);
-      rim.rotation.z = side * 0.9;
-      if (isBoss || archetype === 'cenizero' || archetype === 'stalker' || archetype === 'centinela' || archetype === 'brute') {
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.04 * scale, 0.16 * scale, 5), trimMat);
-        spike.position.set(side * 0.08 * scale, 0.14 * scale, 0);
-        spike.rotation.z = side * -0.4;
-        pauldronGrp.add(spike);
-      }
       armGrp.add(pauldronGrp);
       if (side > 0) breakableArmor = pauldronGrp;
 
-      const upperArm = place(armGrp, geoCyl(0.05, 0.04, 0.28, 10), primaryMat, 0, -0.16, 0);
+      const upperArm = place(armGrp, geoLathe('upperArm', [
+        [0.02, 0.04], [0.052, 0.0], [0.05, -0.12], [0.038, -0.26], [0.034, -0.32]
+      ], 12), primaryMat, 0, -0.02, 0);
       upperArm.castShadow = true;
       upperArm.userData.hitZone = 'brazo';
-      place(armGrp, geoSph(0.046, 8, 6), darkArmorMat, 0, -0.3, 0);
-      const fore = place(armGrp, geoCyl(0.046, 0.032, 0.24, 10), (archetype === 'cenizero') ? bronzeMat : steelMat, 0, -0.44, 0);
+      const elbowGrp = side < 0 ? leftElbow : rightElbow;
+      elbowGrp.position.set(0, -0.32 * scale, 0);
+      const fore = place(elbowGrp, geoLathe('forearm', [
+        [0.036, 0.02], [0.042, -0.04], [0.034, -0.16], [0.028, -0.26]
+      ], 12), (archetype === 'cenizero') ? bronzeMat : steelMat, 0, 0, 0);
       fore.castShadow = true;
-      const gauntlet = place(armGrp, geoSph(0.048, 8, 6), (archetype === 'cenizero') ? bronzeMat : darkArmorMat, 0, -0.56, 0.02, 1.15, 0.75, 1.25);
-      gauntlet.castShadow = true;
+      const hand = place(elbowGrp, geoLathe('hand', [
+        [0.012, 0.02], [0.038, 0.0], [0.034, -0.05], [0.016, -0.09]
+      ], 8), darkArmorMat, 0, -0.28, 0.015);
+      hand.castShadow = true;
+      armGrp.add(elbowGrp);
       bodyPivot.add(armGrp);
     };
     buildArm(leftArm, -1);
@@ -2015,6 +2004,10 @@
       rightLeg,
       leftKnee,
       rightKnee,
+      leftFoot,
+      rightFoot,
+      leftElbow,
+      rightElbow,
       weaponPivot,
       offhandPivot,
       capePivot,
@@ -2378,11 +2371,16 @@
       rig.groundShadow.scale.set(s, s, 1);
       rig.groundShadow.material.opacity = 0.16 + 0.26 * s;
     }
-    const isMoving = speedMag > 0.35;
-    if (isMoving) {
-      rig.walkPhase += dt * (4.8 + speedMag * 1.15);
-    } else {
-      rig.walkPhase += dt * 2.2;
+    const isMoving = speedMag > 0.28;
+    const gait = isMoving ? (4.2 + Math.min(6, speedMag) * 0.85) : 1.15;
+    if (isMoving) rig.walkPhase += dt * gait;
+    else rig.walkPhase += dt * gait;
+    function easeTo(cur, target, rate) {
+      return cur + (target - cur) * (1 - Math.exp(-rate * Math.max(0.001, dt)));
+    }
+    function easeRot(obj, axis, target, rate) {
+      if (!obj) return;
+      obj.rotation[axis] = easeTo(obj.rotation[axis], target, rate);
     }
 
     // Spring-damper physical recoil update
@@ -2448,26 +2446,32 @@
     const air = !!(state && state.airborne);
     const isDash = !!(state && state.dashing);
     const landSq = (state && state.landSquash) ? Math.max(0, Math.min(1, state.landSquash)) : 0;
-    const legAmp = isMoving ? Math.min(0.68, speedMag * 0.085) : 0.03;
+    const legAmp = isMoving ? Math.min(0.62, 0.22 + speedMag * 0.06) : 0.045;
+    const poseRate = (rig.attackAnim > 0 || (state && state.windupProgress > 0)) ? 14 : (isMoving ? 8 : 4.5);
+    const kneeSoft = (v) => {
+      const x = Math.max(0, v);
+      return x * x * (3 - 2 * x);
+    };
 
     if (isDash && !rig.dying) {
-      rig.rollPhase = (rig.rollPhase || 0) + dt * 11.8;
-      rig.leftLeg.rotation.x = -1.15;
-      rig.rightLeg.rotation.x = -1.05;
-      if (rig.leftKnee) rig.leftKnee.rotation.x = 1.65;
-      if (rig.rightKnee) rig.rightKnee.rotation.x = 1.65;
+      rig.rollPhase = (rig.rollPhase || 0) + dt * 9.5;
+      easeRot(rig.leftLeg, 'x', -1.05, 12);
+      easeRot(rig.rightLeg, 'x', -0.95, 12);
+      easeRot(rig.leftKnee, 'x', 1.45, 12);
+      easeRot(rig.rightKnee, 'x', 1.45, 12);
     } else {
       rig.rollPhase = 0;
       if (air) {
-        rig.leftLeg.rotation.x = -0.52;
-        rig.rightLeg.rotation.x = 0.28;
-        if (rig.leftKnee) rig.leftKnee.rotation.x = 0.88;
-        if (rig.rightKnee) rig.rightKnee.rotation.x = 0.42;
+        easeRot(rig.leftLeg, 'x', -0.48, 8);
+        easeRot(rig.rightLeg, 'x', 0.22, 8);
+        easeRot(rig.leftKnee, 'x', 0.72, 8);
+        easeRot(rig.rightKnee, 'x', 0.38, 8);
       } else {
-        rig.leftLeg.rotation.x = s * legAmp;
-        rig.rightLeg.rotation.x = -s * legAmp;
-        if (rig.leftKnee) rig.leftKnee.rotation.x = isMoving ? Math.max(0, -s * 0.72) : 0.06;
-        if (rig.rightKnee) rig.rightKnee.rotation.x = isMoving ? Math.max(0, s * 0.72) : 0.06;
+        easeRot(rig.leftLeg, 'x', s * legAmp, poseRate);
+        easeRot(rig.rightLeg, 'x', -s * legAmp, poseRate);
+        const idleKnee = 0.08 + Math.sin(rig.walkPhase * 0.5) * 0.03;
+        easeRot(rig.leftKnee, 'x', isMoving ? 0.15 + kneeSoft((-s + 1) * 0.5) * 1.05 : idleKnee, poseRate);
+        easeRot(rig.rightKnee, 'x', isMoving ? 0.15 + kneeSoft((s + 1) * 0.5) * 1.05 : idleKnee, poseRate);
       }
     }
 
@@ -2489,21 +2493,24 @@
     }
 
     // Body bob, dodge-roll tuck spin, lean, landing squash + impact recoil
+    const hipSway = isMoving ? s * Math.min(0.08, speedMag * 0.012) : Math.sin(rig.walkPhase * 0.45) * 0.025;
     if (isDash && !rig.dying) {
       rig.bodyPivot.rotation.x = Math.min(Math.PI * 2, rig.rollPhase * 1.18);
       rig.bodyPivot.position.y = -0.34 + Math.sin(Math.min(Math.PI, rig.rollPhase * 0.55)) * 0.24;
       rig.bodyPivot.scale.set(1.06, 0.84, 1.06);
     } else {
-      const targetLean = isMoving ? Math.min(0.18, speedMag * 0.022) : 0;
-      rig.bodyPivot.rotation.x += (targetLean - rig.bodyPivot.rotation.x) * Math.min(1, dt * 14);
-      rig.bodyPivot.rotation.x += rig.recoilX;
-      rig.bodyPivot.rotation.z = rig.recoilZ;
-      rig.bodyPivot.rotation.y *= Math.max(0, 1 - dt * 12);
-      rig.bodyPivot.scale.set(1 + landSq * 0.12, 1 - landSq * 0.16, 1 + landSq * 0.12);
-      rig.bodyPivot.position.y = (isMoving && !air ? Math.abs(c) * 0.07 : Math.sin(rig.walkPhase) * 0.025) - landSq * 0.09;
+      const breathe = Math.sin(rig.walkPhase * (isMoving ? 2 : 0.85)) * (isMoving ? 0.012 : 0.018);
+      const targetLean = (isMoving ? Math.min(0.14, speedMag * 0.018) : 0) + rig.recoilX;
+      easeRot(rig.bodyPivot, 'x', targetLean, 8);
+      easeRot(rig.bodyPivot, 'z', rig.recoilZ + hipSway, 7);
+      rig.bodyPivot.rotation.y = easeTo(rig.bodyPivot.rotation.y, 0, 6);
+      rig.bodyPivot.scale.set(1 + landSq * 0.08, (1 - landSq * 0.1) + breathe, 1 + landSq * 0.08);
+      const bob = (isMoving && !air ? Math.abs(Math.sin(rig.walkPhase * 2)) * Math.min(0.045, speedMag * 0.008) : breathe) - landSq * 0.06;
+      rig.bodyPivot.position.y = easeTo(rig.bodyPivot.position.y, bob, 8);
     }
-    if (rig.head) {
-      rig.head.rotation.x = rig.recoilX * 0.85;
+    if (rig.head && !(rig.dying > 0)) {
+      easeRot(rig.head, 'x', rig.recoilX * 0.55 - (isMoving ? 0.04 : 0), 6);
+      easeRot(rig.head, 'z', -hipSway * 0.6, 6);
     }
 
     // Arm swing + multi-phase biomechanical attack / windup override
@@ -2588,7 +2595,7 @@
         rig.rightArm.rotation.x = -1.65 + strike * 2.25;
         rig.weaponPivot.rotation.x = Math.max(0, strike) * 0.45;
         rig.leftArm.rotation.x = -0.6 + Math.max(0, strike) * 0.8;
-        rig.bodyPivot.rotation.x += Math.max(0, strike) * 0.26;
+        easeRot(rig.bodyPivot, 'x', Math.max(0, strike) * 0.22, 12);
         rig.bodyPivot.rotation.y = flip * (-0.28 + Math.max(0, strike) * 0.56);
       } else if (kind === 'staff') {
         rig.rightArm.rotation.x = -0.45 - strike * 1.15;
@@ -2613,7 +2620,7 @@
         rig.leftArm.rotation.x = -0.35 - strike * 1.3;
         rig.rightArm.rotation.y = 0.4 - fwd * 0.85;
         rig.leftArm.rotation.y = -0.4 + fwd * 0.85;
-        rig.bodyPivot.rotation.x += fwd * 0.38;
+        easeRot(rig.bodyPivot, 'x', fwd * 0.32, 12);
       } else if (kind === 'fan') {
         const fwd = Math.max(0, strike);
         rig.rightArm.rotation.y = fwd * 1.25;
@@ -2631,13 +2638,24 @@
       }
     } else {
       rig._useOffhandSwing = false;
-      rig.rightArm.rotation.x = air ? -0.45 : (-s * legAmp * 0.75);
-      rig.rightArm.rotation.y = 0;
-      rig.rightArm.rotation.z = 0;
-      rig.weaponPivot.rotation.x = 0;
-      rig.weaponPivot.rotation.z = 0;
-      rig.leftArm.rotation.x = air ? -0.45 : (s * legAmp * 0.75);
-      rig.leftArm.rotation.y = 0;
+      const armAmp = air ? -0.4 : (-s * legAmp * 0.85);
+      easeRot(rig.rightArm, 'x', armAmp, poseRate);
+      easeRot(rig.rightArm, 'y', 0, poseRate);
+      easeRot(rig.rightArm, 'z', isMoving ? -s * 0.06 : 0, poseRate);
+      easeRot(rig.weaponPivot, 'x', 0, poseRate);
+      easeRot(rig.weaponPivot, 'z', 0, poseRate);
+      easeRot(rig.leftArm, 'x', -armAmp, poseRate);
+      easeRot(rig.leftArm, 'y', 0, poseRate);
+      easeRot(rig.leftArm, 'z', isMoving ? s * 0.06 : 0, poseRate);
+    }
+    if (rig.leftElbow) {
+      const bend = (ax) => Math.max(0.08, Math.min(1.15, 0.15 + Math.max(0, ax) * 0.85));
+      easeRot(rig.leftElbow, 'x', bend(rig.leftArm.rotation.x), poseRate);
+      easeRot(rig.rightElbow, 'x', bend(rig.rightArm.rotation.x), poseRate);
+    }
+    if (rig.leftFoot && !(isDash && !rig.dying)) {
+      easeRot(rig.leftFoot, 'x', -rig.leftKnee.rotation.x * 0.62 - rig.leftLeg.rotation.x * 0.3, 10);
+      easeRot(rig.rightFoot, 'x', -rig.rightKnee.rotation.x * 0.62 - rig.rightLeg.rotation.x * 0.3, 10);
     }
   }
 
