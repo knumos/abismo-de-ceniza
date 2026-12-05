@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Abismo de Ceniza — Prototipo 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+      --obsidian: #0d0f14;
+      --slate-dark: #171b24;
+      --ember: #ea580c;
+      --gold: #eab308;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #090b10; color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-display { font-family: 'Cinzel', Georgia, serif; }
+    #game-container {
+      position: relative; width: 100%; height: 100%; overflow: hidden;
+    }
+    #three-canvas {
+      display: block; width: 100%; height: 100%;
+    }
+    .glass-panel {
+      background: rgba(15, 18, 26, 0.88);
+      border: 1px solid rgba(234, 88, 12, 0.35);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    }
+    .btn-ember {
+      background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
+      border: 1px solid #fb923c;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-ember:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn-ember:active:not(:disabled) { transform: translateY(0); }
+    .btn-ember:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-dark {
+      background: rgba(30, 36, 48, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-dark:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(251, 146, 60, 0.65);
+    }
+    .btn-dark:disabled { opacity: 0.4; cursor: not-allowed; }
+    .selected-card {
+      border-color: #f97316 !important;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.45), 0 10px 24px rgba(0, 0, 0, 0.5);
+      background: rgba(45, 24, 16, 0.85) !important;
+    }
+    .floating-msg {
+      position: absolute; pointer-events: none; font-weight: 700;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+      animation: floatUp 1.1s ease-out forwards;
+      z-index: 30;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(1.08); }
+    }
+    #fall-flash {
+      position: absolute; inset: 0; pointer-events: none; z-index: 45;
+      background: radial-gradient(circle, rgba(234,88,12,0.1) 20%, rgba(0,0,0,0.96) 100%);
+      opacity: 0; transition: opacity 0.28s ease;
+    }
+    #minimap-canvas {
+      border: 1px solid rgba(251, 146, 60, 0.4);
+      background: rgba(9, 11, 16, 0.88);
+      border-radius: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(234,88,12,0.5); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="three-canvas"></canvas>
+  <div id="fall-flash"></div>
+  <div id="floating-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+  <!-- TOP HUD -->
+  <div id="hud-top" class="hidden absolute top-2 left-2 right-2 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <!-- Left: Floor & Stats -->
+    <div class="glass-panel rounded-lg px-3 py-2 pointer-events-auto max-w-full">
+      <div class="flex flex-wrap items-center gap-2 mb-1.5">
+        <span id="hud-floor-badge" class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-900/80 text-orange-200 border border-orange-500/40">Piso 1 · Criptas Húmedas</span>
+        <span id="hud-role-badge" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-600">El Cenizero</span>
+        <span id="hud-status-tags" class="flex items-center gap-1"></span>
+      </div>
+      <!-- HP & XP/Dark Energy bars -->
+      <div class="grid grid-cols-2 gap-2 min-w-[240px] sm:min-w-[310px]">
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+            <span id="bar1-label" class="text-red-300">Vida</span>
+            <span id="bar1-val" class="text-slate-100">14 / 14</span>
+          </div>
+          <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+            <div id="bar1-fill" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-200" style="width:100%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+            <span id="bar2-label" class="text-amber-300">XP (Nv 1)</span>
+            <span id="bar2-val" class="text-slate-100">0 / 10</span>
+          </div>
+          <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+            <div id="bar2-fill" class="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all duration-200" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Resource row -->
+      <div id="hud-resources" class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-slate-300">
+        <span>Armadura: <strong id="res-armor" class="text-sky-300">2</strong></span>
+        <span>Raciones: <strong id="res-food" class="text-emerald-300">4</strong></span>
+        <span>Oro: <strong id="res-gold" class="text-yellow-300">2</strong></span>
+        <span>Equipo: <strong id="res-gear" class="text-orange-300">Ninguno</strong></span>
+      </div>
+    </div>
+
+    <!-- Right: Minimap + Quick Utility -->
+    <div class="flex items-start gap-2 pointer-events-auto">
+      <div class="flex flex-col gap-1.5">
+        <button id="btn-mute" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-slate-200" title="Silenciar audio">Audio: ON</button>
+        <button id="btn-room-hud" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-amber-300" title="Sala P2P">Sala P2P</button>
+        <button id="btn-menu-hud" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-slate-300" title="Menú">Menú</button>
+      </div>
+      <canvas id="minimap-canvas" width="116" height="116" class="hidden sm:block"></canvas>
+    </div>
+  </div>
+
+  <!-- BOSS HP BAR (CENTER TOP) -->
+  <div id="boss-bar-wrap" class="hidden absolute top-28 sm:top-24 left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md glass-panel rounded-lg px-3 py-2 pointer-events-none">
+    <div class="flex justify-between items-center text-xs mb-1">
+      <span id="boss-name-label" class="font-display font-bold text-orange-300 tracking-wide">El Carcelero de Hierro</span>
+      <span id="boss-hp-text" class="font-semibold text-red-200">35 / 35</span>
+    </div>
+    <div class="h-3 bg-slate-950 rounded-full overflow-hidden border border-orange-500/50">
+      <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-orange-700 via-red-600 to-amber-500 transition-all duration-150" style="width:100%"></div>
+    </div>
+  </div>
+
+  <!-- INTERACTION PROMPT -->
+  <div id="interact-hint" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-amber-200 border border-amber-400/60 pointer-events-auto cursor-pointer">
+    Pulsa [E] o toca aquí para interactuar
+  </div>
+
+  <!-- BOTTOM HUD: HERO CONTROLS OR OVERLORD TACTICAL BAR -->
+  <div id="hud-bottom" class="hidden absolute bottom-2 left-2 right-2 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+    <!-- Hero Action Bar -->
+    <div id="hero-action-bar" class="glass-panel rounded-lg p-2 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <button id="act-attack" class="btn-ember text-xs px-3 py-2 rounded font-bold text-white">Atacar [Esp]</button>
+      <button id="act-skill" class="btn-dark text-xs px-3 py-2 rounded font-bold text-orange-300">Habilidad [Q]</button>
+      <button id="act-sacrifice" class="btn-dark text-xs px-2.5 py-2 rounded font-bold text-red-300" title="Sacrifica 2 HP para detonar un golpe crítico en área">Sacrificio [F]</button>
+      <button id="act-interact" class="btn-dark text-xs px-2.5 py-2 rounded font-bold text-amber-200">Usar [E]</button>
+      <div class="h-6 w-px bg-slate-700 mx-0.5 hidden sm:block"></div>
+      <div id="potion-slots" class="flex items-center gap-1"></div>
+    </div>
+
+    <!-- Overlord Tactical Bar (Phase 1) -->
+    <div id="overlord-tactical-bar" class="hidden glass-panel rounded-lg p-2 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <span class="text-xs font-bold text-purple-300 px-1">Fase Táctica:</span>
+      <button id="ov-power-1" class="btn-ember text-xs px-3 py-2 rounded font-bold text-white">Trampilla (30 EN)</button>
+      <button id="ov-power-2" class="btn-dark text-xs px-3 py-2 rounded font-bold text-purple-200">Invocar Enjambre (25 EN)</button>
+      <button id="ov-power-3" class="btn-dark text-xs px-3 py-2 rounded font-bold text-amber-200">Potenciar / Corromper (20 EN)</button>
+      <button id="ov-skip-boss" class="btn-dark text-xs px-3 py-2 rounded font-bold text-orange-300" title="Saltar directamente al Piso 4 para controlar tu Avatar 3D">Ir al Combate Avatar (Piso 4)</button>
+    </div>
+
+    <!-- Compact Log + Touch D-Pad -->
+    <div class="flex items-end gap-2 pointer-events-auto">
+      <div id="combat-log" class="hidden md:block glass-panel rounded-lg px-3 py-2 w-72 h-20 overflow-y-auto custom-scroll text-[11px] leading-snug text-slate-300 space-y-0.5"></div>
+      <!-- On-screen D-pad for touch/narrow screens -->
+      <div id="touch-dpad" class="glass-panel rounded-lg p-1.5 grid grid-cols-3 gap-1 sm:hidden">
+        <div></div>
+        <button data-dir="up" class="dpad-btn btn-dark w-8 h-8 rounded text-xs font-bold">▲</button>
+        <div></div>
+        <button data-dir="left" class="dpad-btn btn-dark w-8 h-8 rounded text-xs font-bold">◀</button>
+        <button data-dir="down" class="dpad-btn btn-dark w-8 h-8 rounded text-xs font-bold">▼</button>
+        <button data-dir="right" class="dpad-btn btn-dark w-8 h-8 rounded text-xs font-bold">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START / LOBBY MODAL -->
+  <div id="start-modal" class="absolute inset-0 z-40 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-panel rounded-xl w-full max-w-4xl max-h-[94vh] overflow-y-auto custom-scroll p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-orange-500/30 pb-3 mb-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-orange-400 font-bold">Prototipo 3D Jugable · WebGL</p>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-wide">Abismo de Ceniza</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-open-stash" class="btn-dark text-xs px-3 py-2 rounded-lg font-semibold text-amber-300">Alijo (<span id="stash-count-badge">0</span>)</button>
+          <button id="btn-open-p2p" class="btn-dark text-xs px-3 py-2 rounded-lg font-semibold text-sky-300">Sala P2P</button>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="flex gap-2 mb-4">
+        <button id="tab-mode-hero" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold btn-ember text-white">Jugar como Héroe (4 Pisos)</button>
+        <button id="tab-mode-overlord" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold btn-dark text-slate-200">Jugar como Overlord (Táctica + Avatar 3D)</button>
+      </div>
+
+      <!-- Hero Selection Grid -->
+      <div id="hero-select-section">
+        <p class="text-xs text-slate-300 mb-2">Elige tu clase de explorador (WASD/Flechas para mover, Espacio atacar, Q habilidad, F sacrificio, E interactuar):</p>
+        <div id="hero-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+        <!-- Legacy Stash Quick Equip -->
+        <div class="bg-slate-900/70 border border-slate-700/80 rounded-lg p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs">
+            <span class="text-amber-300 font-bold">Objeto legado del Alijo:</span>
+            <span id="legacy-equip-label" class="text-slate-300 ml-1">Ninguno (Expedición pura)</span>
+          </div>
+          <select id="legacy-item-select" class="bg-slate-950 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100">
+            <option value="">Expedición pura (sin objeto legado)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Overlord Selection Grid -->
+      <div id="overlord-select-section" class="hidden">
+        <p class="text-xs text-slate-300 mb-2">Elige tu Overlord: domina los Pisos 1–3 desde la cámara superior y baja al Piso 4 para controlar a tu Avatar en 3D:</p>
+        <div id="overlord-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+        <p class="text-[11px] text-slate-400">Incluye exploración libre 3D, trampillas de caída, Crónicas narrativas, Jefes Menores/Mayores y guardado local.</p>
+        <button id="btn-start-game" class="btn-ember px-6 py-2.5 rounded-lg font-display font-bold text-sm sm:text-base text-white tracking-wide">Descender al Abismo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHRONICLE (NARRATIVE ENCOUNTER) MODAL -->
+  <div id="chronicle-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel rounded-xl max-w-lg w-full p-5 border-orange-500/50">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">Crónica del Umbral</span>
+        <span id="chronicle-corrupt-badge" class="hidden text-[11px] px-2 py-0.5 rounded bg-purple-900/90 text-purple-200 border border-purple-400/50 font-bold">Corrompida por el Overlord</span>
+      </div>
+      <h2 id="chronicle-title" class="font-display text-xl font-bold text-white mb-2">Título</h2>
+      <p id="chronicle-desc" class="text-sm text-slate-300 mb-4 leading-relaxed"></p>
+      <div id="chronicle-choices" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- STASH / ALIJO MODAL -->
+  <div id="stash-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-xl max-w-xl w-full p-5 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+        <h2 class="font-display text-xl font-bold text-amber-300">Alijo Persistente</h2>
+        <button id="btn-close-stash" class="btn-dark text-xs px-2.5 py-1 rounded">Cerrar</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">El equipo que extraigas en un Altar de Extracción o al vencer en el Piso 4 se guarda automáticamente aquí para futuras expediciones.</p>
+      <div id="stash-list" class="space-y-2 mb-4"></div>
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+        <button id="btn-export-stash" class="btn-dark text-xs px-3 py-1.5 rounded font-semibold text-sky-300">Exportar JSON</button>
+        <label class="btn-dark text-xs px-3 py-1.5 rounded font-semibold text-emerald-300 cursor-pointer">
+          Importar JSON
+          <input id="input-import-stash" type="file" accept=".json" class="hidden">
+        </label>
+        <button id="btn-clear-stash" class="btn-dark text-xs px-3 py-1.5 rounded font-semibold text-red-300 ml-auto">Vaciar Alijo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- P2P ROOM MODAL -->
+  <div id="p2p-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-xl max-w-md w-full p-5">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+        <h2 class="font-display text-lg font-bold text-sky-300">Sala Multijugador P2P</h2>
+        <button id="btn-close-p2p" class="btn-dark text-xs px-2.5 py-1 rounded">Cerrar</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">Comparte este código con tus amigos o familia para crear una partida privada (1–3 Héroes + 1 Overlord) cuando despliegues el juego en la web:</p>
+      <div class="bg-slate-950 border border-sky-500/40 rounded-lg p-3 flex items-center justify-between mb-3">
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Código de Sala (Anfitrión)</div>
+          <div id="p2p-room-code" class="font-mono text-2xl font-bold tracking-widest text-amber-300">CZN-48</div>
+        </div>
+        <button id="btn-copy-code" class="btn-ember text-xs px-3 py-2 rounded font-bold text-white">Copiar</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <input id="p2p-join-input" type="text" maxlength="6" placeholder="Código de amigo (ej. A4K-92)" class="flex-1 bg-slate-950 border border-slate-600 rounded px-3 py-1.5 text-xs text-white uppercase">
+        <button id="btn-join-room" class="btn-dark text-xs px-3 py-1.5 rounded font-bold text-sky-300">Unirse</button>
+      </div>
+      <div id="p2p-status-msg" class="text-[11px] text-slate-400 bg-slate-900/80 rounded p-2 border border-slate-800">
+        Modo local activo: puedes jugar ahora mismo como Héroe o como Overlord con Avatar 3D mientras preparas el despliegue en línea.
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / EXTRACTION / VICTORY MODAL -->
+  <div id="end-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/88 backdrop-blur-sm">
+    <div class="glass-panel rounded-xl max-w-md w-full p-6 text-center">
+      <p id="end-kicker" class="text-xs uppercase tracking-widest text-amber-400 font-bold mb-1">Fin de Expedición</p>
+      <h2 id="end-title" class="font-display text-2xl font-extrabold text-white mb-2">Victoria en el Santuario</h2>
+      <p id="end-desc" class="text-sm text-slate-300 mb-4"></p>
+      <div id="end-loot-box" class="hidden bg-slate-900/90 border border-amber-500/40 rounded-lg p-3 mb-4 text-xs text-amber-200"></div>
+      <button id="btn-restart-menu" class="btn-ember px-6 py-2.5 rounded-lg font-display font-bold text-white">Volver al Campamento</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==================== AUDIO SYNTH (WEB AUDIO API) ====================
+  let audioCtx = null;
+  let audioMuted = false;
+
+  function ensureAudio() {
+    if (audioMuted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, type, dur, vol = 0.14, slideTo = null) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  }
+
+  const SFX = {
+    slash: () => playTone(210, 'sawtooth', 0.12, 0.12, 85),
+    crit: () => { playTone(420, 'square', 0.14, 0.14, 140); playTone(620, 'triangle', 0.18, 0.1, 240); },
+    hit: () => playTone(115, 'triangle', 0.13, 0.16, 55),
+    potion: () => { playTone(440, 'sine', 0.14, 0.1, 660); setTimeout(() => playTone(660, 'sine', 0.18, 0.1, 880), 90); },
+    fall: () => playTone(260, 'sawtooth', 0.55, 0.18, 42),
+    chronicle: () => { playTone(330, 'triangle', 0.2, 0.1, 495); setTimeout(() => playTone(495, 'sine', 0.3, 0.1, 660), 120); },
+    boss: () => playTone(88, 'sawtooth', 0.45, 0.18, 48),
+    victory: () => { [330, 440, 554, 659].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.28, 0.12), i * 110)); }
+  };
+
+  // ==================== GAME DATA (100% ORIGINAL) ====================
+  const HERO_CLASSES = [
+    {
+      id: 'cenizero', name: 'El Cenizero', role: 'Vanguardia / Tanque',
+      color: 0xea580c, hp: 14, armor: 2, food: 4, gold: 2, speed: 6.2, dmg: 5,
+      skillName: 'Golpe de Brasa', skillDesc: 'Barrido ígneo en área que empuja enemigos (CD 4s).',
+      passive: 'Paso Firme: -50% daño por caídas de piso.',
+      potions: [], maxPotions: 2
+    },
+    {
+      id: 'rastreacriptas', name: 'La Rastreacriptas', role: 'Exploradora / Asesina',
+      color: 0x38bdf8, hp: 10, armor: 0, food: 3, gold: 6, speed: 8.0, dmg: 6,
+      skillName: 'Paso de Sombra', skillDesc: 'Impulso veloz + golpe crítico garantizado (CD 3.5s).',
+      passive: 'Ojo de Fosa: Revela trampillas ocultas al acercarte.',
+      potions: [], maxPotions: 2
+    },
+    {
+      id: 'tejedor', name: 'El Tejedor de Códices', role: 'Ocultista / Distancia',
+      color: 0xa855f7, hp: 10, armor: 0, food: 3, gold: 3, speed: 6.8, dmg: 5,
+      skillName: 'Pulso Rúnico', skillDesc: 'Onda arcana explosiva a media distancia (CD 4s).',
+      passive: 'Lectura Profunda: Muestra pistas en las Crónicas.',
+      potions: ['percepcion'], maxPotions: 2
+    },
+    {
+      id: 'boticaria', name: 'La Boticaria Errante', role: 'Soporte / Alquimista',
+      color: 0x22c55e, hp: 11, armor: 1, food: 4, gold: 3, speed: 7.0, dmg: 4,
+      skillName: 'Frasco Volátil', skillDesc: 'Cura +3 HP, purifica veneno/maldición y daña en área (CD 5s).',
+      passive: 'Destilación: 3 ranuras de pociones y menor desgaste.',
+      potions: ['curacion'], maxPotions: 3
+    }
+  ];
+
+  const OVERLORDS = [
+    {
+      id: 'arquitecto', name: 'El Arquitecto del Abismo', tag: 'Control y Caídas',
+      avatarName: 'El Coloso de Piedra Viva', avatarColor: 0xd97706,
+      avatarHp: 58, avatarDmg: 6, avatarSpeed: 5.8,
+      desc: 'Coloca trampillas de caída, levanta pilares y colapsa el suelo con su Coloso 3D en el Piso 4.',
+      p1: 'Trampilla (30 EN)', p2: 'Gólems (25 EN)', p3: 'Corromper (20 EN)'
+    },
+    {
+      id: 'tejedora', name: 'La Tejedora de Augurios', tag: 'Corrupción y Enjambres',
+      avatarName: 'La Soberana del Velo', avatarColor: 0x9333ea,
+      avatarHp: 46, avatarDmg: 5, avatarSpeed: 7.8,
+      desc: 'Invoca enjambres veloces, aplica maldiciones y domina con teletransporte y proyectiles en el Piso 4.',
+      p1: 'Trampilla (30 EN)', p2: 'Enjambre (25 EN)', p3: 'Maldición (20 EN)'
+    }
+  ];
+
+  const FLOORS = [
+    { num: 1, name: 'Las Criptas Húmedas', floorCol: 0x262933, wallCol: 0x3b3f4c, fogCol: 0x10131a, lightCol: 0xffa04d, bossName: 'El Carcelero de Hierro', bossHp: 28, bossDmg: 4, bossCol: 0x94a3b8 },
+    { num: 2, name: 'Las Galerías Fúngicas', floorCol: 0x1f2d27, wallCol: 0x2d4237, fogCol: 0x0c1612, lightCol: 0x6ee7b7, bossName: 'La Matriarca de Bruma', bossHp: 38, bossDmg: 5, bossCol: 0x10b981 },
+    { num: 3, name: 'El Osario Profundo', floorCol: 0x2a2330, wallCol: 0x42364d, fogCol: 0x130e18, lightCol: 0xc084fc, bossName: 'El Inquisidor Hueco', bossHp: 48, bossDmg: 6, bossCol: 0x8b5cf6 },
+    { num: 4, name: 'El Santuario de Ceniza', floorCol: 0x2b1b18, wallCol: 0x4a251c, fogCol: 0x180a08, lightCol: 0xf97316, bossName: 'El Devorador de Ceniza', bossHp: 64, bossDmg: 7, bossCol: 0xea580c }
+  ];
+
+  const POTION_DEFS = {
+    curacion: { name: 'Curación', color: 'text-red-300 border-red-500/50', desc: '+5 Vida' },
+    purificacion: { name: 'Purificación', color: 'text-emerald-300 border-emerald-500/50', desc: 'Quita Veneno y Maldición' },
+    percepcion: { name: 'Percepción', color: 'text-sky-300 border-sky-500/50', desc: 'Revela trampillas y mapa' }
+  };
+
+  const LOOT_TABLE = [
+    { id: 'filo_ceniza', name: 'Filo de Ceniza', bonusDmg: 2, bonusArmor: 0, rarity: 'Raro' },
+    { id: 'coraza_hierro', name: 'Coraza del Carcelero', bonusDmg: 0, bonusArmor: 2, rarity: 'Raro' },
+    { id: 'amuleto_bruma', name: 'Amuleto de Bruma', bonusDmg: 1, bonusArmor: 1, rarity: 'Épico' },
+    { id: 'báculo_umbral', name: 'Báculo del Umbral', bonusDmg: 3, bonusArmor: 0, rarity: 'Épico' },
+    { id: 'sello_soberano', name: 'Sello del Soberano', bonusDmg: 3, bonusArmor: 2, rarity: 'Legendario' }
+  ];
+
+  const CHRONICLES = [
+    {
+      title: 'Fuente de Sangre Fría',
+      desc: 'Una pila de basalto negro destila un líquido tibio con aroma a hierro. Sus runas prometen vigor inmediato a un precio incierto.',
+      choices: [
+        { label: 'Beber profundamente (+5 Vida, riesgo de Maldición)', hint: 'Aplica Maldición (-1 daño) pero salva de la muerte.', effect: (g) => { healPlayer(5); g.status.curse = true; logMsg('Bebes de la fuente: +5 Vida, pero sufres Maldición.'); } },
+        { label: 'Llenar un frasco (Poción aleatoria)', hint: 'Seguro si tienes espacio en el cinturón.', effect: () => { givePotion(Math.random() < 0.5 ? 'curacion' : 'purificacion'); } },
+        { label: 'Seguir adelante (+2 XP)', hint: 'Opción segura sin penalización.', safe: true, effect: () => { gainXP(2); logMsg('Ignoras la tentación y avanzas con cautela (+2 XP).'); } }
+      ]
+    },
+    {
+      title: 'El Cartógrafo Caído',
+      desc: 'Junto a un pilar yace un expedicionario con su mochila intacta y un pergamino manchado de hollín.',
+      choices: [
+        { label: 'Estudiar su mapa (Revela trampillas y minimapa)', hint: 'Marca todas las trampillas del piso actual.', effect: (g) => { g.revealTraps = true; updateTrapVisuals(); logMsg('El mapa revela todas las trampillas ocultas del piso.'); } },
+        { label: 'Registrar sus alforjas (+4 Oro, +1 Ración, riesgo de daño)', hint: '45% de activar una trampa de dardo (-2 Vida).', effect: (g) => { g.gold += 4; g.food += 1; if (Math.random() < 0.45) { damageHero(2, 'Trampa de alforja'); } else { logMsg('Consigues +4 Oro y +1 Ración sin activar trampas.'); } } },
+        { label: 'Honrar sus restos (-1 Ración, +1 Armadura permanente)', hint: 'Excelente inversión defensiva.', safe: true, effect: (g) => { if (g.food > 0) { g.food -= 1; g.armor += 1; logMsg('Recibes una bendición silenciosa (+1 Armadura).'); } else { logMsg('No tienes raciones; sigues tu camino.'); } } }
+      ]
+    },
+    {
+      title: 'Códice Encadenado',
+      desc: 'Un grimorio metálico flota sobre un pedestal. Sus páginas vibran ofreciendo poder a cambio de vitalidad.',
+      choices: [
+        { label: 'Pacto de Ceniza (-2 Vida, +5 XP y equipo raro)', hint: 'Otorga un objeto inmediato para tu mochila.', effect: () => { damageHero(2, 'Pacto'); gainXP(5); grantRandomGear(); } },
+        { label: 'Arrancar una página (+1 Poción de Percepción)', hint: 'Sin daño, útil contra trampillas.', safe: true, effect: () => { givePotion('percepcion'); } },
+        { label: 'Destruir el sello (+3 Oro)', hint: 'Seguro y directo.', effect: (g) => { g.gold += 3; logMsg('El sello se quiebra en monedas antiguas (+3 Oro).'); } }
+      ]
+    },
+    {
+      title: 'El Mercader de Sombras',
+      desc: 'Una figura encapuchada extiende su manto junto a una linterna mortecina. Acepta oro de expedición.',
+      choices: [
+        { label: 'Comprar suministros (-3 Oro: +2 Raciones y +4 Vida)', hint: 'Ideal antes de bajar al siguiente piso.', effect: (g) => { if (g.gold >= 3) { g.gold -= 3; g.food += 2; healPlayer(4); logMsg('Compras provisiones frescas (+2 Raciones, +4 Vida).'); } else { logMsg('No tienes suficiente oro (requiere 3).'); } } },
+        { label: 'Comprar arma forjada (-5 Oro: Equipo nuevo)', hint: 'Mejora tu daño o armadura de inmediato.', effect: (g) => { if (g.gold >= 5) { g.gold -= 5; grantRandomGear(); } else { logMsg('No tienes suficiente oro (requiere 5).'); } } },
+        { label: 'Marcharse sin comprar', hint: 'Conserva tu oro.', safe: true, effect: () => { logMsg('El mercader desaparece entre las sombras.'); } }
+      ]
+    }
+  ];
+
+  // ==================== PERSISTENT STASH (localStorage) ====================
+  const STASH_KEY = 'abismo_ceniza_stash_v1';
+  let stashItems = [];
+
+  function loadStash() {
+    try {
+      const raw = localStorage.getItem(STASH_KEY);
+      stashItems = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(stashItems)) stashItems = [];
+    } catch (e) {
+      stashItems = [];
+    }
+    refreshStashUI();
+  }
+
+  function saveStash() {
+    try {
+      localStorage.setItem(STASH_KEY, JSON.stringify(stashItems));
+    } catch (e) { /* sandbox fallback */ }
+    refreshStashUI();
+  }
+
+  function addToStash(item) {
+    if (!item) return;
+    stashItems.push({ ...item, savedAt: new Date().toLocaleDateString('es-MX') });
+    saveStash();
+  }
+
+  function refreshStashUI() {
+    document.getElementById('stash-count-badge').textContent = String(stashItems.length);
+    const sel = document.getElementById('legacy-item-select');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Expedición pura (sin objeto legado)</option>';
+    stashItems.forEach((it, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${it.name} (+${it.bonusDmg} Daño / +${it.bonusArmor} Arm)`;
+      sel.appendChild(opt);
+    });
+    if (prev && Number(prev) < stashItems.length) sel.value = prev;
+    updateLegacyLabel();
+
+    const list = document.getElementById('stash-list');
+    if (stashItems.length === 0) {
+      list.innerHTML = '<p class="text-xs text-slate-400 italic py-4 text-center">Tu Alijo está vacío. Derrota a un Jefe Menor y usa el Altar de Extracción o vence en el Piso 4 para guardar equipo.</p>';
+    } else {
+      list.innerHTML = stashItems.map((it, i) => `
+        <div class="bg-slate-900/90 border border-slate-700 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+          <div>
+            <span class="font-bold text-amber-300">${it.name}</span>
+            <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-orange-950 text-orange-300 border border-orange-700/50">${it.rarity}</span>
+            <div class="text-slate-400 mt-0.5">+${it.bonusDmg} Daño · +${it.bonusArmor} Armadura</div>
+          </div>
+          <button data-del-stash="${i}" class="btn-dark text-[11px] px-2 py-1 rounded text-red-300">Descartar</button>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-del-stash]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stashItems.splice(Number(btn.dataset.delStash), 1);
+          saveStash();
+        });
+      });
+    }
+  }
+
+  function updateLegacyLabel() {
+    const sel = document.getElementById('legacy-item-select');
+    const lbl = document.getElementById('legacy-equip-label');
+    if (sel.value === '') {
+      lbl.textContent = 'Ninguno (Expedición pura)';
+    } else {
+      const it = stashItems[Number(sel.value)];
+      lbl.textContent = it ? `${it.name} (+${it.bonusDmg} Daño, +${it.bonusArmor} Arm)` : 'Ninguno';
+    }
+  }
+
+  // ==================== THREE.JS SCENE SETUP ====================
+  const canvas = document.getElementById('three-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 160);
+
+  let worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  const ambientLight = new THREE.AmbientLight(0x8892b0, 0.52);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xffd2a6, 0.72);
+  dirLight.position.set(14, 28, 12);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.left = -28;
+  dirLight.shadow.camera.right = 28;
+  dirLight.shadow.camera.top = 28;
+  dirLight.shadow.camera.bottom = -28;
+  scene.add(dirLight);
+
+  const heroTorch = new THREE.PointLight(0xff8c38, 1.8, 18);
+  heroTorch.position.set(0, 3.5, 0);
+  scene.add(heroTorch);
+
+  function resizeRenderer() {
+    const container = document.getElementById('game-container');
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resizeRenderer);
+
+  // ==================== GAME STATE ====================
+  let selectedMode = 'hero'; // 'hero' | 'overlord'
+  let selectedHeroIdx = 0;
+  let selectedOverlordIdx = 0;
+  let animFrameId = null;
+
+  const G = {
+    running: false,
+    paused: false,
+    mode: 'hero', // 'hero' | 'overlord'
+    overlordPhase: 'tactical', // 'tactical' (Floors 1-3) | 'avatar' (Floor 4)
+    floor: 1,
+    heroClass: HERO_CLASSES[0],
+    overlordType: OVERLORDS[0],
+    hp: 14, maxHp: 14, armor: 2, food: 4, gold: 2, xp: 0, level: 1,
+    dmg: 5, speed: 6.5,
+    gear: null,
+    potions: [],
+    maxPotions: 2,
+    status: { poison: 0, curse: false },
+    darkEnergy: 40, maxDarkEnergy: 100,
+    revealTraps: false,
+    skillCd: 0, attackCd: 0,
+    avatarHp: 58, avatarMaxHp: 58,
+    // Entities
+    playerMesh: null,
+    playerPos: new THREE.Vector3(0, 0, 0),
+    playerFacing: new THREE.Vector3(0, 0, 1),
+    rooms: [],
+    walls: [],
+    enemies: [],
+    traps: [],
+    interactables: [], // chronicles, campfires, stairs, extract
+    particles: [],
+    boss: null,
+    bossDefeated: false,
+    activeInteract: null,
+    fallTimer: 0,
+    activeTrap: null
+  };
+
+  const keys = {};
+  const touchDir = { up: false, down: false, left: false, right: false };
+
+  // ==================== HELPERS & LOGGING ====================
+  function logMsg(text) {
+    const log = document.getElementById('combat-log');
+    if (!log) return;
+    const div = document.createElement('div');
+    div.textContent = `• ${text}`;
+    log.appendChild(div);
+    while (log.children.length > 25) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function showFloatText(worldPos, text, color = '#fbbf24') {
+    const v = worldPos.clone();
+    v.y += 1.9;
+    v.project(camera);
+    const container = document.getElementById('game-container');
+    const x = (v.x * 0.5 + 0.5) * container.clientWidth;
+    const y = (-v.y * 0.5 + 0.5) * container.clientHeight;
+    const el = document.createElement('div');
+    el.className = 'floating-msg text-sm sm:text-base';
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.style.color = color;
+    el.textContent = text;
+    document.getElementById('floating-layer').appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+
+  function spawnBurst(pos, color, count = 10) {
+    const geo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+    const mat = new THREE.MeshBasicMaterial({ color });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      m.position.y += 0.7;
+      const vel = new THREE.Vector3((Math.random() - 0.5) * 6, 2.5 + Math.random() * 4, (Math.random() - 0.5) * 6);
+      worldGroup.add(m);
+      G.particles.push({ mesh: m, vel, life: 0.45 + Math.random() * 0.25 });
+    }
+  }
+
+  // ==================== PROCEDURAL 3D DUNGEON BUILDER ====================
+  function clearWorld() {
+    while (worldGroup.children.length > 0) {
+      worldGroup.remove(worldGroup.children[0]);
+    }
+    G.rooms = [];
+    G.walls = [];
+    G.enemies = [];
+    G.traps = [];
+    G.interactables = [];
+    G.particles = [];
+    G.boss = null;
+    G.bossDefeated = false;
+    G.activeTrap = null;
+    G.fallTimer = 0;
+  }
+
+  function createCharacterMesh(color, scale = 1, isBoss = false) {
+    const grp = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.25 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * scale, 0.52 * scale, 1.3 * scale, 8), bodyMat);
+    body.position.y = 0.65 * scale;
+    body.castShadow = true;
+    grp.add(body);
+    const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.36 * scale, 1), darkMat);
+    head.position.y = 1.55 * scale;
+    head.castShadow = true;
+    grp.add(head);
+    const weapon = new THREE.Mesh(new THREE.BoxGeometry(0.16 * scale, 1.0 * scale, 0.16 * scale), new THREE.MeshStandardMaterial({ color: isBoss ? 0xf97316 : 0xe2e8f0, emissive: isBoss ? 0x9a3412 : 0x000000 }));
+    weapon.position.set(0.55 * scale, 0.9 * scale, 0.25 * scale);
+    weapon.rotation.x = 0.45;
+    grp.add(weapon);
+    if (isBoss) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.8 * scale, 1.05 * scale, 20), new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      grp.add(ring);
+    }
+    return grp;
+  }
+
+  function buildFloor(floorNum) {
+    clearWorld();
+    G.floor = floorNum;
+    const fDef = FLOORS[floorNum - 1];
+    scene.background = new THREE.Color(fDef.fogCol);
+    scene.fog = new THREE.FogExp2(fDef.fogCol, 0.026);
+    heroTorch.color.setHex(fDef.lightCol);
+
+    const isFinal = floorNum === 4;
+    if (G.mode === 'overlord') {
+      G.overlordPhase = isFinal ? 'avatar' : 'tactical';
+    }
+
+    const floorMat = new THREE.MeshStandardMaterial({ color: fDef.floorCol, roughness: 0.88 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: fDef.wallCol, roughness: 0.78 });
+
+    if (isFinal) {
+      // Floor 4: Grand Circular Boss Sanctum
+      const arena = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 0.6, 28), floorMat);
+      arena.position.y = -0.3;
+      arena.receiveShadow = true;
+      worldGroup.add(arena);
+      G.rooms.push({ x: 0, z: 0, w: 30, h: 30, type: 'boss', visited: true });
+
+      // Decorative stone pillars
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const px = Math.cos(ang) * 11.5;
+        const pz = Math.sin(ang) * 11.5;
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 5.2, 8), wallMat);
+        pillar.position.set(px, 2.6, pz);
+        pillar.castShadow = true;
+        worldGroup.add(pillar);
+        G.walls.push({ x: px, z: pz, hw: 1.05, hh: 1.05 });
+      }
+      // Lava glow ring
+      const lava = new THREE.Mesh(new THREE.RingGeometry(15.5, 22, 32), new THREE.MeshBasicMaterial({ color: 0x9a3412, side: THREE.DoubleSide }));
+      lava.rotation.x = -Math.PI / 2;
+      lava.position.y = -0.45;
+      worldGroup.add(lava);
+
+      if (G.mode === 'overlord') {
+        // Player controls the Overlord's 3D Avatar directly!
+        G.avatarMaxHp = G.overlordType.avatarHp;
+        G.avatarHp = G.avatarMaxHp;
+        G.playerMesh = createCharacterMesh(G.overlordType.avatarColor, 1.55, true);
+        G.playerPos.set(0, 0, -7);
+        G.playerMesh.position.copy(G.playerPos);
+        worldGroup.add(G.playerMesh);
+
+        // Spawn 2 AI Heroes invading the Sanctum!
+        [HERO_CLASSES[0], HERO_CLASSES[2]].forEach((hc, idx) => {
+          const em = createCharacterMesh(hc.color, 1.0, false);
+          const pos = new THREE.Vector3(idx === 0 ? -4 : 4, 0, 7);
+          em.position.copy(pos);
+          worldGroup.add(em);
+          G.enemies.push({
+            mesh: em, pos, hp: hc.hp + 10, maxHp: hc.hp + 10, dmg: hc.dmg,
+            speed: hc.speed * 0.58, cd: 0, isBoss: false, name: hc.name
+          });
+        });
+        logMsg(`¡Fase de Avatar! Tomas el control directo de ${G.overlordType.avatarName} en el Santuario.`);
+      } else {
+        // Hero vs Major Boss (IA)
+        G.playerMesh = createCharacterMesh(G.heroClass.color, 1.0, false);
+        G.playerPos.set(0, 0, 10);
+        G.playerMesh.position.copy(G.playerPos);
+        worldGroup.add(G.playerMesh);
+        spawnBoss(new THREE.Vector3(0, 0, -5), fDef);
+        logMsg(`Llegas al Piso 4: ${fDef.name}. ¡Enfrenta a ${fDef.bossName}!`);
+      }
+    } else {
+      // Floors 1-3: Connected 3D Rooms + Corridors (Free Exploration)
+      const layout = [
+        { x: 0, z: 0, w: 12, h: 12, type: 'start', visited: true },
+        { x: 16, z: 0, w: 12, h: 12, type: 'combat', visited: false },
+        { x: 0, z: -16, w: 12, h: 12, type: 'chronicle', visited: false },
+        { x: 16, z: -16, w: 12, h: 12, type: 'campfire', visited: false },
+        { x: 32, z: -16, w: 14, h: 14, type: 'boss', visited: false }
+      ];
+      G.rooms = layout;
+
+      // Build room floors & corridors
+      layout.forEach(r => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.5, r.h), floorMat);
+        m.position.set(r.x, -0.25, r.z);
+        m.receiveShadow = true;
+        worldGroup.add(m);
+      });
+      const corridors = [
+        { x: 8, z: 0, w: 6, h: 4.6 },
+        { x: 0, z: -8, w: 4.6, h: 6 },
+        { x: 16, z: -8, w: 4.6, h: 6 },
+        { x: 8, z: -16, w: 6, h: 4.6 },
+        { x: 24, z: -16, w: 6, h: 4.6 }
+      ];
+      corridors.forEach(c => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(c.w, 0.48, c.h), floorMat);
+        m.position.set(c.x, -0.25, c.z);
+        m.receiveShadow = true;
+        worldGroup.add(m);
+        G.rooms.push({ ...c, type: 'corridor', visited: false });
+      });
+
+      // Torches in rooms
+      layout.forEach(r => {
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 2.2, 6), wallMat);
+        t.position.set(r.x - r.w / 2 + 1.2, 1.1, r.z - r.h / 2 + 1.2);
+        worldGroup.add(t);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 6), new THREE.MeshBasicMaterial({ color: fDef.lightCol }));
+        flame.position.set(t.position.x, 2.4, t.position.z);
+        worldGroup.add(flame);
+      });
+
+      // Player or AI Hero spawn
+      G.playerMesh = createCharacterMesh(G.heroClass.color, 1.0, false);
+      G.playerPos.set(0, 0, 0);
+      G.playerMesh.position.copy(G.playerPos);
+      worldGroup.add(G.playerMesh);
+
+      // Combat Room enemies
+      for (let i = 0; i < 2 + floorNum; i++) {
+        spawnEnemy(new THREE.Vector3(14 + (i % 2) * 4, 0, -2 + Math.floor(i / 2) * 3.5), floorNum);
+      }
+
+      // Chronicle Altar in Room 2
+      addInteractable('chronicle', new THREE.Vector3(0, 0, -16), 0xa855f7, 'Altar de Crónica');
+
+      // Campfire in Room 3
+      addInteractable('campfire', new THREE.Vector3(16, 0, -16), 0xf97316, 'Hoguera (+4 Vida)');
+
+      // Floor 1-3 Trapdoors (Fall Mechanic)
+      addTrapdoor(new THREE.Vector3(8, 0, 0));
+      addTrapdoor(new THREE.Vector3(16, 0, -8));
+
+      // Floor Guardian Boss in Room 4
+      spawnBoss(new THREE.Vector3(32, 0, -16), fDef);
+
+      if (G.mode === 'overlord') {
+        logMsg(`Piso ${floorNum} (${fDef.name}): Usa tu Energía Oscura para frenar al Héroe IA antes del Piso 4.`);
+      } else {
+        logMsg(`Desciendes al Piso ${floorNum}: ${fDef.name}. Busca el Altar de Crónica y derrota a ${fDef.bossName}.`);
+      }
+    }
+
+    updateHUD();
+  }
+
+  function spawnEnemy(pos, floorNum, isSwarm = false) {
+    const col = isSwarm ? 0xc026d3 : (floorNum === 2 ? 0x16a34a : 0xef4444);
+    const scale = isSwarm ? 0.65 : 0.85;
+    const mesh = createCharacterMesh(col, scale, false);
+    mesh.position.copy(pos);
+    worldGroup.add(mesh);
+    G.enemies.push({
+      mesh, pos: pos.clone(),
+      hp: isSwarm ? 5 + floorNum : 9 + floorNum * 4,
+      maxHp: isSwarm ? 5 + floorNum : 9 + floorNum * 4,
+      dmg: isSwarm ? 2 : 2 + floorNum,
+      speed: isSwarm ? 4.8 : 3.2 + floorNum * 0.3,
+      cd: 0, isBoss: false, name: isSwarm ? 'Enjambre' : 'Acechador'
+    });
+  }
+
+  function spawnBoss(pos, fDef) {
+    const mesh = createCharacterMesh(fDef.bossCol, 1.5, true);
+    mesh.position.copy(pos);
+    worldGroup.add(mesh);
+    const b = {
+      mesh, pos: pos.clone(),
+      hp: fDef.bossHp, maxHp: fDef.bossHp,
+      dmg: fDef.bossDmg, speed: 3.3 + fDef.num * 0.25,
+      cd: 0, isBoss: true, name: fDef.bossName
+    };
+    G.enemies.push(b);
+    G.boss = b;
+  }
+
+  function addTrapdoor(pos) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x3b2f2f, roughness: 0.95, emissive: 0x000000 });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 2.6), mat);
+    plate.position.set(pos.x, 0.03, pos.z);
+    worldGroup.add(plate);
+    G.traps.push({ mesh: plate, pos: pos.clone(), revealed: false, triggered: false });
+    updateTrapVisuals();
+  }
+
+  function updateTrapVisuals() {
+    G.traps.forEach(tr => {
+      const canSee = G.revealTraps || tr.revealed || G.mode === 'overlord' || G.heroClass.id === 'rastreacriptas';
+      tr.mesh.material.emissive.setHex(canSee ? 0x9a3412 : 0x000000);
+      tr.mesh.material.color.setHex(canSee ? 0x7c2d12 : 0x2d2a2e);
+    });
+  }
+
+  function addInteractable(type, pos, color, label) {
+    const geo = type === 'chronicle' ? new THREE.OctahedronGeometry(0.65, 0) : new THREE.CylinderGeometry(0.7, 0.85, 0.9, 8);
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pos.x, 0.9, pos.z);
+    worldGroup.add(mesh);
+    G.interactables.push({ type, pos: pos.clone(), mesh, label, used: false });
+  }
+
+  function isPointWalkable(x, z) {
+    for (const w of G.walls) {
+      if (Math.abs(x - w.x) < w.hw + 0.4 && Math.abs(z - w.z) < w.hh + 0.4) return false;
+    }
+    if (G.floor === 4) {
+      return (x * x + z * z) <= 14.8 * 14.8;
+    }
+    for (const r of G.rooms) {
+      if (x >= r.x - r.w / 2 + 0.5 && x <= r.x + r.w / 2 - 0.5 &&
+          z >= r.z - r.h / 2 + 0.5 && z <= r.z + r.h / 2 - 0.5) {
+        r.visited = true;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ==================== COMBAT, ITEMS & MECHANICS ====================
+  function totalHeroDmg() {
+    let d = G.dmg + (G.level - 1) * 2 + (G.gear ? G.gear.bonusDmg : 0);
+    if (G.status.curse) d = Math.max(1, d - 1);
+    return d;
+  }
+
+  function totalHeroArmor() {
+    return G.armor + (G.gear ? G.gear.bonusArmor : 0);
+  }
+
+  function healPlayer(amount) {
+    G.hp = Math.min(G.maxHp, G.hp + amount);
+    showFloatText(G.playerPos, `+${amount} HP`, '#4ade80');
+    updateHUD();
+  }
+
+  function gainXP(amount) {
+    G.xp += amount;
+    const req = G.level * 10;
+    if (G.xp >= req) {
+      G.xp -= req;
+      G.level += 1;
+      G.maxHp += 2;
+      G.hp = Math.min(G.maxHp, G.hp + 2);
+      SFX.victory();
+      showFloatText(G.playerPos, `¡NIVEL ${G.level}!`, '#facc15');
+      logMsg(`Subes al Nivel ${G.level}: +2 Vida Máxima y +2 Daño.`);
+    }
+    updateHUD();
+  }
+
+  function givePotion(type) {
+    if (G.potions.includes(type)) {
+      logMsg(`Ya llevas una poción de ${POTION_DEFS[type].name} (sin duplicados).`);
+      return;
+    }
+    if (G.potions.length >= G.maxPotions) {
+      logMsg('Cinturón de pociones lleno.');
+      return;
+    }
+    G.potions.push(type);
+    logMsg(`Obtienes Poción de ${POTION_DEFS[type].name}.`);
+    updateHUD();
+  }
+
+  function usePotion(idx) {
+    const type = G.potions[idx];
+    if (!type || G.paused || !G.running) return;
+    SFX.potion();
+    G.potions.splice(idx, 1);
+    if (type === 'curacion') healPlayer(5);
+    if (type === 'purificacion') {
+      G.status.poison = 0; G.status.curse = false;
+      showFloatText(G.playerPos, 'Purificado', '#34d399');
+      logMsg('Purificas Veneno y Maldición.');
+    }
+    if (type === 'percepcion') {
+      G.revealTraps = true; updateTrapVisuals();
+      showFloatText(G.playerPos, 'Trampillas reveladas', '#38bdf8');
+      logMsg('Ves el contorno de todas las trampillas ocultas.');
+    }
+    updateHUD();
+  }
+
+  function grantRandomGear() {
+    const pick = LOOT_TABLE[Math.min(LOOT_TABLE.length - 1, Math.floor(Math.random() * (G.floor + 1)))];
+    G.gear = { ...pick };
+    showFloatText(G.playerPos, `${pick.name}`, '#fb923c');
+    logMsg(`Equipas ${pick.name} (+${pick.bonusDmg} Daño, +${pick.bonusArmor} Arm).`);
+    updateHUD();
+  }
+
+  function damageHero(rawDmg, sourceName) {
+    if (G.mode === 'overlord' && G.overlordPhase === 'avatar') {
+      G.avatarHp = Math.max(0, G.avatarHp - rawDmg);
+      SFX.hit();
+      showFloatText(G.playerPos, `-${rawDmg}`, '#f87171');
+      updateHUD();
+      if (G.avatarHp <= 0) {
+        endGame(false, 'Tu Avatar ha caído', 'Los exploradores lograron derrotar a tu Avatar en el Santuario de Ceniza.');
+      }
+      return;
+    }
+    const dmg = Math.max(1, rawDmg - totalHeroArmor());
+    G.hp = Math.max(0, G.hp - dmg);
+    SFX.hit();
+    showFloatText(G.playerPos, `-${dmg}`, '#f87171');
+    updateHUD();
+    if (G.hp <= 0) {
+      if (G.mode === 'overlord') {
+        endGame(true, '¡Victoria del Overlord!', 'El héroe cayó antes de conquistar el Santuario.');
+      } else {
+        endGame(false, 'Caíste en el Abismo', `Fuiste derrotado por ${sourceName} en el Piso ${G.floor}. El equipo no extraído se perdió.`);
+      }
+    }
+  }
+
+  function performAttack(isSkill = false, isSacrifice = false) {
+    if (!G.running || G.paused) return;
+    if (G.mode === 'overlord' && G.overlordPhase === 'tactical') return;
+
+    if (isSacrifice) {
+      if (G.mode === 'overlord') return;
+      if (G.hp <= 2) { logMsg('Necesitas más de 2 HP para un Sacrificio de Voluntad.'); return; }
+      G.hp -= 2;
+      SFX.crit();
+      spawnBurst(G.playerPos, 0xef4444, 18);
+      showFloatText(G.playerPos, '¡SACRIFICIO!', '#ef4444');
+    } else if (isSkill) {
+      if (G.skillCd > 0) return;
+      G.skillCd = 4.0;
+      SFX.crit();
+      if (G.mode === 'hero' && G.heroClass.id === 'boticaria') {
+        healPlayer(3);
+        G.status.poison = 0; G.status.curse = false;
+      }
+      if (G.mode === 'hero' && G.heroClass.id === 'rastreacriptas') {
+        const nx = G.playerPos.x + G.playerFacing.x * 3.2;
+        const nz = G.playerPos.z + G.playerFacing.z * 3.2;
+        if (isPointWalkable(nx, nz)) G.playerPos.set(nx, 0, nz);
+      }
+      spawnBurst(G.playerPos, G.mode === 'overlord' ? 0xa855f7 : G.heroClass.color, 14);
+    } else {
+      if (G.attackCd > 0) return;
+      G.attackCd = 0.38;
+      SFX.slash();
+      spawnBurst(G.playerPos.clone().addScaledVector(G.playerFacing, 1.3), 0xfbbf24, 6);
+    }
+
+    const base = (G.mode === 'overlord') ? G.overlordType.avatarDmg : totalHeroDmg();
+    const dmg = isSacrifice ? Math.round(base * 2.2) : (isSkill ? Math.round(base * 1.6) : base);
+    const radius = isSacrifice ? 5.2 : (isSkill ? 4.4 : 3.2);
+
+    let hits = 0;
+    for (let i = G.enemies.length - 1; i >= 0; i--) {
+      const e = G.enemies[i];
+      if (e.pos.distanceTo(G.playerPos) <= radius) {
+        e.hp -= dmg;
+        hits++;
+        showFloatText(e.pos, `-${dmg}${isSacrifice || isSkill ? '!' : ''}`, isSacrifice ? '#f97316' : '#fef08a');
+        spawnBurst(e.pos, 0xf97316, 6);
+        if (e.hp <= 0) {
+          worldGroup.remove(e.mesh);
+          G.enemies.splice(i, 1);
+          onEnemyKilled(e);
+        }
+      }
+    }
+    if (hits > 0 && G.mode === 'overlord' && G.enemies.length === 0) {
+      endGame(true, '¡Triunfo del Overlord!', `Tu Avatar (${G.overlordType.avatarName}) aplastó a los invasores en el Santuario.`);
+    }
+    updateHUD();
+  }
+
+  function onEnemyKilled(e) {
+    if (G.mode === 'overlord' && G.overlordPhase === 'avatar') {
+      logMsg(`Derrotaste a ${e.name} en el Santuario.`);
+      return;
+    }
+    gainXP(e.isBoss ? 8 : 3);
+    G.gold += e.isBoss ? 6 : 2;
+    if (e.isBoss) {
+      G.boss = null;
+      G.bossDefeated = true;
+      SFX.victory();
+      grantRandomGear();
+      if (G.floor === 4) {
+        if (G.gear) addToStash(G.gear);
+        endGame(true, '¡Santuario Conquistado!', `Derrotaste a ${e.name} y completaste el descenso de los 4 pisos.`, G.gear);
+      } else {
+        logMsg(`¡${e.name} derrotado! Se abren las Escaleras y el Altar de Extracción.`);
+        addInteractable('stairs', new THREE.Vector3(35, 0, -16), 0x38bdf8, `Bajar al Piso ${G.floor + 1} (-1 Ración)`);
+        addInteractable('extract', new THREE.Vector3(29, 0, -16), 0x22c55e, 'Altar de Extracción (Guardar Equipo)');
+      }
+    } else {
+      logMsg(`Enemigo derrotado (+3 XP, +2 Oro).`);
+    }
+  }
+
+  function triggerFallMechanic() {
+    if (G.floor >= 4) return;
+    SFX.fall();
+    const flash = document.getElementById('fall-flash');
+    flash.style.opacity = '1';
+    const rawFall = 3;
+    const fallDmg = (G.mode === 'hero' && G.heroClass.id === 'cenizero') ? Math.ceil(rawFall * 0.5) : rawFall;
+    logMsg(`¡TRAMPILLA! El suelo colapsa y caes directamente al Piso ${G.floor + 1} (-${fallDmg} Vida).`);
+    setTimeout(() => {
+      damageHero(fallDmg, 'Caída de piso');
+      if (G.hp > 0 && G.running) {
+        buildFloor(G.floor + 1);
+      }
+      setTimeout(() => { flash.style.opacity = '0'; }, 280);
+    }, 350);
+  }
+
+  function descendNormally() {
+    if (G.food > 0) {
+      G.food -= 1;
+      logMsg(`Consumes 1 ración y desciendes al Piso ${G.floor + 1}.`);
+    } else {
+      logMsg('¡Sin raciones! El hambre te quita 3 de Vida al descender.');
+      damageHero(3, 'Hambre');
+    }
+    if (G.hp > 0 && G.running) buildFloor(G.floor + 1);
+  }
+
+  function openChronicle(interactable) {
+    G.paused = true;
+    SFX.chronicle();
+    interactable.used = true;
+    worldGroup.remove(interactable.mesh);
+
+    const ch = CHRONICLES[Math.floor(Math.random() * CHRONICLES.length)];
+    const corrupted = Math.random() < 0.45;
+    document.getElementById('chronicle-title').textContent = ch.title;
+    document.getElementById('chronicle-desc').textContent = ch.desc;
+    document.getElementById('chronicle-corrupt-badge').classList.toggle('hidden', !corrupted);
+
+    const box = document.getElementById('chronicle-choices');
+    box.innerHTML = '';
+    ch.choices.forEach(c => {
+      const blocked = corrupted && c.safe;
+      const btn = document.createElement('button');
+      btn.className = `w-full text-left p-3 rounded-lg border text-xs sm:text-sm transition ${blocked ? 'bg-slate-950/60 border-purple-900/60 text-slate-500 cursor-not-allowed' : 'btn-dark text-slate-100'}`;
+      btn.disabled = blocked;
+      const showHint = G.heroClass.id === 'tejedor';
+      btn.innerHTML = `<div class="font-bold">${c.label}${blocked ? ' [Sellada por el Overlord]' : ''}</div>` +
+        (showHint ? `<div class="text-[11px] text-purple-300 mt-0.5">Lectura Profunda: ${c.hint}</div>` : '');
+      if (!blocked) {
+        btn.addEventListener('click', () => {
+          document.getElementById('chronicle-modal').classList.add('hidden');
+          G.paused = false;
+          c.effect(G);
+          updateHUD();
+        });
+      }
+      box.appendChild(btn);
+    });
+    document.getElementById('chronicle-modal').classList.remove('hidden');
+  }
+
+  function handleInteract() {
+    if (!G.activeInteract || G.paused || !G.running) return;
+    const it = G.activeInteract;
+    if (it.type === 'chronicle') openChronicle(it);
+    else if (it.type === 'campfire') {
+      it.used = true; worldGroup.remove(it.mesh);
+      SFX.potion(); healPlayer(4);
+      logMsg('Descansas en la hoguera (+4 Vida).');
+    } else if (it.type === 'stairs') {
+      descendNormally();
+    } else if (it.type === 'extract') {
+      if (G.gear) addToStash(G.gear);
+      SFX.victory();
+      endGame(true, 'Extracción Exitosa', `Saliste con vida del Piso ${G.floor}. Tu equipo fue asegurado en el Alijo.`, G.gear);
+    }
+  }
+
+  // ==================== OVERLORD TACTICAL POWERS ====================
+  function castOverlordPower(num) {
+    if (!G.running || G.mode !== 'overlord' || G.overlordPhase !== 'tactical') return;
+    if (num === 1 && G.darkEnergy >= 30) {
+      G.darkEnergy -= 30;
+      const ahead = G.playerPos.clone().add(new THREE.Vector3(2.8, 0, 0));
+      addTrapdoor(ahead);
+      SFX.boss();
+      logMsg('Colocaste una Trampilla de Caída delante del héroe.');
+    } else if (num === 2 && G.darkEnergy >= 25) {
+      G.darkEnergy -= 25;
+      spawnEnemy(G.playerPos.clone().add(new THREE.Vector3(3.5, 0, 2)), G.floor, true);
+      spawnEnemy(G.playerPos.clone().add(new THREE.Vector3(-3.5, 0, -2)), G.floor, true);
+      SFX.boss();
+      logMsg('Invocaste un Enjambre de Ceniza.');
+    } else if (num === 3 && G.darkEnergy >= 20) {
+      G.darkEnergy -= 20;
+      if (G.boss) {
+        G.boss.hp += 8; G.boss.maxHp += 8;
+        showFloatText(G.boss.pos, '+8 Escudo Overlord', '#c084fc');
+        logMsg(`Potenciaste a ${G.boss.name} (+8 Vida).`);
+      } else {
+        damageHero(2, 'Maldición del Overlord');
+        logMsg('Lanzaste una Maldición directa (-2 Vida al héroe).');
+      }
+      SFX.chronicle();
+    } else {
+      logMsg('Energía Oscura insuficiente.');
+    }
+    updateHUD();
+  }
+
+  // ==================== HUD & MINIMAP ====================
+  function updateHUD() {
+    const fDef = FLOORS[G.floor - 1];
+    document.getElementById('hud-floor-badge').textContent = `Piso ${G.floor} · ${fDef.name}`;
+
+    const isOvTactical = G.mode === 'overlord' && G.overlordPhase === 'tactical';
+    const isOvAvatar = G.mode === 'overlord' && G.overlordPhase === 'avatar';
+
+    document.getElementById('hero-action-bar').classList.toggle('hidden', isOvTactical);
+    document.getElementById('overlord-tactical-bar').classList.toggle('hidden', !isOvTactical);
+
+    if (isOvTactical) {
+      document.getElementById('hud-role-badge').textContent = `${G.overlordType.name} (Táctica)`;
+      document.getElementById('bar1-label').textContent = 'Vida del Héroe IA';
+      document.getElementById('bar1-val').textContent = `${G.hp} / ${G.maxHp}`;
+      document.getElementById('bar1-fill').style.width = `${(G.hp / G.maxHp) * 100}%`;
+      document.getElementById('bar2-label').textContent = 'Energía Oscura';
+      document.getElementById('bar2-val').textContent = `${Math.floor(G.darkEnergy)} / ${G.maxDarkEnergy}`;
+      document.getElementById('bar2-fill').style.width = `${(G.darkEnergy / G.maxDarkEnergy) * 100}%`;
+    } else if (isOvAvatar) {
+      document.getElementById('hud-role-badge').textContent = `${G.overlordType.avatarName} (Avatar 3D)`;
+      document.getElementById('bar1-label').textContent = 'Vida del Avatar';
+      document.getElementById('bar1-val').textContent = `${G.avatarHp} / ${G.avatarMaxHp}`;
+      document.getElementById('bar1-fill').style.width = `${(G.avatarHp / G.avatarMaxHp) * 100}%`;
+      document.getElementById('bar2-label').textContent = 'Héroes Restantes';
+      document.getElementById('bar2-val').textContent = `${G.enemies.length}`;
+      document.getElementById('bar2-fill').style.width = `${(G.enemies.length / 2) * 100}%`;
+    } else {
+      document.getElementById('hud-role-badge').textContent = G.heroClass.name;
+      document.getElementById('bar1-label').textContent = 'Vida';
+      document.getElementById('bar1-val').textContent = `${G.hp} / ${G.maxHp}`;
+      document.getElementById('bar1-fill').style.width = `${(G.hp / G.maxHp) * 100}%`;
+      document.getElementById('bar2-label').textContent = `XP (Nv ${G.level})`;
+      document.getElementById('bar2-val').textContent = `${G.xp} / ${G.level * 10}`;
+      document.getElementById('bar2-fill').style.width = `${Math.min(100, (G.xp / (G.level * 10)) * 100)}%`;
+    }
+
+    document.getElementById('res-armor').textContent = String(totalHeroArmor());
+    document.getElementById('res-food').textContent = String(G.food);
+    document.getElementById('res-gold').textContent = String(G.gold);
+    document.getElementById('res-gear').textContent = G.gear ? G.gear.name : 'Ninguno';
+
+    const statusTags = document.getElementById('hud-status-tags');
+    statusTags.innerHTML = '';
+    if (G.status.curse) statusTags.innerHTML += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-900 text-purple-200 font-bold">Maldición</span>';
+    if (G.status.poison > 0) statusTags.innerHTML += '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900 text-emerald-200 font-bold">Veneno</span>';
+
+    // Potions
+    const pSlots = document.getElementById('potion-slots');
+    pSlots.innerHTML = '';
+    for (let i = 0; i < G.maxPotions; i++) {
+      const p = G.potions[i];
+      const btn = document.createElement('button');
+      if (p) {
+        btn.className = `btn-dark text-[11px] px-2 py-1.5 rounded font-semibold ${POTION_DEFS[p].color}`;
+        btn.textContent = `[${i + 1}] ${POTION_DEFS[p].name}`;
+        btn.addEventListener('click', () => usePotion(i));
+      } else {
+        btn.className = 'btn-dark text-[11px] px-2 py-1.5 rounded text-slate-500';
+        btn.textContent = `[${i + 1}] Vacío`;
+        btn.disabled = true;
+      }
+      pSlots.appendChild(btn);
+    }
+
+    // Boss bar
+    const bWrap = document.getElementById('boss-bar-wrap');
+    if (G.boss && G.boss.hp > 0) {
+      bWrap.classList.remove('hidden');
+      document.getElementById('boss-name-label').textContent = G.boss.name;
+      document.getElementById('boss-hp-text').textContent = `${G.boss.hp} / ${G.boss.maxHp}`;
+      document.getElementById('boss-hp-fill').style.width = `${(G.boss.hp / G.boss.maxHp) * 100}%`;
+    } else {
+      bWrap.classList.add('hidden');
+    }
+  }
+
+  function drawMinimap() {
+    const mc = document.getElementById('minimap-canvas');
+    if (!mc || mc.offsetParent === null) return;
+    const ctx = mc.getContext('2d');
+    ctx.clearRect(0, 0, mc.width, mc.height);
+    const sx = 2.0, ox = 24, oz = 84;
+    G.rooms.forEach(r => {
+      if (!r.visited && G.mode !== 'overlord' && !G.revealTraps) return;
+      ctx.fillStyle = r.type === 'boss' ? '#7c2d12' : '#334155';
+      ctx.fillRect(ox + (r.x - r.w / 2) * sx, oz + (r.z - r.h / 2) * sx, r.w * sx, r.h * sx);
+    });
+    G.traps.forEach(tr => {
+      if (G.revealTraps || G.mode === 'overlord' || G.heroClass.id === 'rastreacriptas') {
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(ox + tr.pos.x * sx - 2, oz + tr.pos.z * sx - 2, 4, 4);
+      }
+    });
+    G.interactables.forEach(it => {
+      if (it.used) return;
+      ctx.fillStyle = it.type === 'chronicle' ? '#c084fc' : '#22c55e';
+      ctx.beginPath(); ctx.arc(ox + it.pos.x * sx, oz + it.pos.z * sx, 3, 0, Math.PI * 2); ctx.fill();
+    });
+    G.enemies.forEach(e => {
+      ctx.fillStyle = e.isBoss ? '#ef4444' : '#f87171';
+      ctx.beginPath(); ctx.arc(ox + e.pos.x * sx, oz + e.pos.z * sx, e.isBoss ? 3.5 : 2, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(ox + G.playerPos.x * sx, oz + G.playerPos.z * sx, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // ==================== MAIN LOOP ====================
+  let lastTime = 0;
+  function tick(ts) {
+    animFrameId = requestAnimationFrame(tick);
+    const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+    lastTime = ts;
+
+    if (!G.running || G.paused) {
+      renderer.render(scene, camera);
+      return;
+    }
+
+    if (G.attackCd > 0) G.attackCd -= dt;
+    if (G.skillCd > 0) G.skillCd -= dt;
+
+    // Overlord Tactical Phase AI Hero movement + Energy regen
+    if (G.mode === 'overlord' && G.overlordPhase === 'tactical') {
+      G.darkEnergy = Math.min(G.maxDarkEnergy, G.darkEnergy + dt * 7.5);
+      // AI hero advances toward boss room
+      const target = G.boss ? G.boss.pos : new THREE.Vector3(32, 0, -16);
+      const dir = target.clone().sub(G.playerPos);
+      if (dir.length() > 2.2) {
+        dir.normalize();
+        const nx = G.playerPos.x + dir.x * 3.1 * dt;
+        const nz = G.playerPos.z + dir.z * 3.1 * dt;
+        if (isPointWalkable(nx, G.playerPos.z)) G.playerPos.x = nx;
+        if (isPointWalkable(G.playerPos.x, nz)) G.playerPos.z = nz;
+      }
+      if (G.playerMesh) G.playerMesh.position.copy(G.playerPos);
+      if (G.boss && G.playerPos.distanceTo(G.boss.pos) < 3.5 && Math.random() < dt * 1.4) {
+        G.boss.hp -= 3;
+        if (G.boss.hp <= 0) {
+          buildFloor(G.floor + 1);
+          return;
+        }
+      }
+      updateHUD();
+    } else {
+      // Direct 3D Player Control (Hero OR Overlord Avatar on Floor 4)
+      let mx = 0, mz = 0;
+      if (keys['KeyW'] || keys['ArrowUp'] || touchDir.up) mz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown'] || touchDir.down) mz += 1;
+      if (keys['KeyA'] || keys['ArrowLeft'] || touchDir.left) mx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight'] || touchDir.right) mx += 1;
+      if (mx !== 0 || mz !== 0) {
+        const v = new THREE.Vector3(mx, 0, mz).normalize();
+        G.playerFacing.copy(v);
+        const spd = (G.mode === 'overlord') ? G.overlordType.avatarSpeed : G.heroClass.speed;
+        const nx = G.playerPos.x + v.x * spd * dt;
+        const nz = G.playerPos.z + v.z * spd * dt;
+        if (isPointWalkable(nx, G.playerPos.z)) G.playerPos.x = nx;
+        if (isPointWalkable(G.playerPos.x, nz)) G.playerPos.z = nz;
+        if (G.playerMesh) {
+          G.playerMesh.position.copy(G.playerPos);
+          G.playerMesh.rotation.y = Math.atan2(v.x, v.z);
+        }
+      }
+    }
+
+    // Check Trapdoors (Fall Mechanic)
+    if (G.floor < 4 && !G.activeTrap) {
+      for (const tr of G.traps) {
+        if (!tr.triggered && G.playerPos.distanceTo(tr.pos) < 1.35) {
+          tr.triggered = true;
+          tr.revealed = true;
+          G.activeTrap = tr;
+          G.fallTimer = 0.55;
+          showFloatText(tr.pos, '¡SUELO QUEBRADIZO!', '#f97316');
+          break;
+        }
+      }
+    }
+    if (G.activeTrap) {
+      G.fallTimer -= dt;
+      G.activeTrap.mesh.position.y = -0.15 * (0.55 - G.fallTimer);
+      if (G.fallTimer <= 0) {
+        const stillOn = G.playerPos.distanceTo(G.activeTrap.pos) < 1.6;
+        G.activeTrap = null;
+        if (stillOn) { triggerFallMechanic(); return; }
+      }
+    }
+
+    // Check Interactables
+    G.activeInteract = null;
+    for (const it of G.interactables) {
+      if (it.used) continue;
+      it.mesh.rotation.y += dt * 1.4;
+      if (G.mode === 'hero' && G.playerPos.distanceTo(it.pos) < 2.5) {
+        G.activeInteract = it;
+        break;
+      }
+    }
+    const hint = document.getElementById('interact-hint');
+    if (G.activeInteract) {
+      hint.textContent = `[E] ${G.activeInteract.label}`;
+      hint.classList.remove('hidden');
+    } else {
+      hint.classList.add('hidden');
+    }
+
+    // Enemies AI
+    for (const e of G.enemies) {
+      const dist = e.pos.distanceTo(G.playerPos);
+      if (dist < 13 && dist > 1.75) {
+        const step = G.playerPos.clone().sub(e.pos).normalize();
+        e.pos.x += step.x * e.speed * dt;
+        e.pos.z += step.z * e.speed * dt;
+        e.mesh.position.copy(e.pos);
+        e.mesh.rotation.y = Math.atan2(step.x, step.z);
+      }
+      if (e.cd > 0) e.cd -= dt;
+      if (dist <= 2.1 && e.cd <= 0) {
+        e.cd = e.isBoss ? 1.35 : 1.5;
+        damageHero(e.dmg, e.name);
+      }
+    }
+
+    // Particles
+    for (let i = G.particles.length - 1; i >= 0; i--) {
+      const p = G.particles[i];
+      p.life -= dt;
+      p.vel.y -= 12 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      if (p.life <= 0) {
+        worldGroup.remove(p.mesh);
+        G.particles.splice(i, 1);
+      }
+    }
+
+    // Camera Positioning
+    heroTorch.position.set(G.playerPos.x, 3.6, G.playerPos.z);
+    if (G.mode === 'overlord' && G.overlordPhase === 'tactical') {
+      camera.position.lerp(new THREE.Vector3(G.playerPos.x + 2, 24, G.playerPos.z + 12), 0.08);
+      camera.lookAt(G.playerPos.x, 0, G.playerPos.z);
+    } else {
+      camera.position.lerp(new THREE.Vector3(G.playerPos.x, 13.5, G.playerPos.z + 11.5), 0.12);
+      camera.lookAt(G.playerPos.x, 0.5, G.playerPos.z);
+    }
+
+    drawMinimap();
+    renderer.render(scene, camera);
+  }
+
+  // ==================== START / END FLOW ====================
+  function startGame() {
+    ensureAudio();
+    G.mode = selectedMode;
+    G.heroClass = HERO_CLASSES[selectedHeroIdx];
+    G.overlordType = OVERLORDS[selectedOverlordIdx];
+    G.hp = G.heroClass.hp; G.maxHp = G.heroClass.hp;
+    G.armor = G.heroClass.armor; G.food = G.heroClass.food;
+    G.gold = G.heroClass.gold; G.dmg = G.heroClass.dmg;
+    G.xp = 0; G.level = 1;
+    G.potions = [...G.heroClass.potions];
+    G.maxPotions = G.heroClass.maxPotions;
+    G.status = { poison: 0, curse: false };
+    G.revealTraps = false;
+    G.darkEnergy = 45;
+
+    const legacySel = document.getElementById('legacy-item-select').value;
+    G.gear = (selectedMode === 'hero' && legacySel !== '' && stashItems[Number(legacySel)])
+      ? { ...stashItems[Number(legacySel)] }
+      : null;
+
+    document.getElementById('combat-log').innerHTML = '';
+    document.getElementById('start-modal').classList.add('hidden');
+    document.getElementById('end-modal').classList.add('hidden');
+    document.getElementById('hud-top').classList.remove('hidden');
+    document.getElementById('hud-bottom').classList.remove('hidden');
+
+    G.running = true;
+    G.paused = false;
+    buildFloor(1);
+  }
+
+  function endGame(victory, title, desc, savedGear = null) {
+    G.running = false;
+    document.getElementById('end-kicker').textContent = victory ? 'Expedición Completada' : 'Fin del Descenso';
+    document.getElementById('end-title').textContent = title;
+    document.getElementById('end-desc').textContent = desc;
+    const lootBox = document.getElementById('end-loot-box');
+    if (savedGear) {
+      lootBox.textContent = `Guardado en tu Alijo: ${savedGear.name} (+${savedGear.bonusDmg} Daño, +${savedGear.bonusArmor} Armadura)`;
+      lootBox.classList.remove('hidden');
+    } else {
+      lootBox.classList.add('hidden');
+    }
+    document.getElementById('end-modal').classList.remove('hidden');
+  }
+
+  // ==================== UI INITIALIZATION ====================
+  function renderSelectionCards() {
+    const hGrid = document.getElementById('hero-cards-grid');
+    hGrid.innerHTML = '';
+    HERO_CLASSES.forEach((hc, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `text-left p-3 rounded-lg border btn-dark ${idx === selectedHeroIdx ? 'selected-card' : ''}`;
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-display font-bold text-sm text-white">${hc.name}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-orange-300 font-semibold">${hc.role}</span>
+        </div>
+        <div class="text-[11px] text-slate-300 mb-1">Vida ${hc.hp} · Arm ${hc.armor} · Raciones ${hc.food} · Oro ${hc.gold}</div>
+        <div class="text-[11px] text-amber-200"><strong>${hc.skillName}:</strong> ${hc.skillDesc}</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">${hc.passive}</div>
+      `;
+      card.addEventListener('click', () => { selectedHeroIdx = idx; renderSelectionCards(); });
+      hGrid.appendChild(card);
+    });
+
+    const oGrid = document.getElementById('overlord-cards-grid');
+    oGrid.innerHTML = '';
+    OVERLORDS.forEach((ov, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `text-left p-3 rounded-lg border btn-dark ${idx === selectedOverlordIdx ? 'selected-card' : ''}`;
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-display font-bold text-sm text-white">${ov.name}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-200 font-semibold">${ov.tag}</span>
+        </div>
+        <div class="text-[11px] text-amber-300 mb-1">Avatar 3D (Piso 4): <strong>${ov.avatarName}</strong> (${ov.avatarHp} HP)</div>
+        <div class="text-[11px] text-slate-300">${ov.desc}</div>
+      `;
+      card.addEventListener('click', () => { selectedOverlordIdx = idx; renderSelectionCards(); });
+      oGrid.appendChild(card);
+    });
+  }
+
+  function setupEvents() {
+    document.getElementById('tab-mode-hero').addEventListener('click', () => {
+      selectedMode = 'hero';
+      document.getElementById('tab-mode-hero').className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold btn-ember text-white';
+      document.getElementById('tab-mode-overlord').className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold btn-dark text-slate-200';
+      document.getElementById('hero-select-section').classList.remove('hidden');
+      document.getElementById('overlord-select-section').classList.add('hidden');
+    });
+    document.getElementById('tab-mode-overlord').addEventListener('click', () => {
+      selectedMode = 'overlord';
+      document.getElementById('tab-mode-overlord').className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold btn-ember text-white';
+      document.getElementById('tab-mode-hero').className = 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold btn-dark text-slate-200';
+      document.getElementById('overlord-select-section').classList.remove('hidden');
+      document.getElementById('hero-select-section').classList.add('hidden');
+    });
+
+    document.getElementById('legacy-item-select').addEventListener('change', updateLegacyLabel);
+    document.getElementById('btn-start-game').addEventListener('click', startGame);
+    document.getElementById('btn-restart-menu').addEventListener('click', () => {
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('hud-top').classList.add('hidden');
+      document.getElementById('hud-bottom').classList.add('hidden');
+      document.getElementById('start-modal').classList.remove('hidden');
+      refreshStashUI();
+    });
+    document.getElementById('btn-menu-hud').addEventListener('click', () => {
+      G.running = false;
+      document.getElementById('hud-top').classList.add('hidden');
+      document.getElementById('hud-bottom').classList.add('hidden');
+      document.getElementById('start-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      audioMuted = !audioMuted;
+      e.target.textContent = audioMuted ? 'Audio: OFF' : 'Audio: ON';
+    });
+
+    // Stash modal
+    document.getElementById('btn-open-stash').addEventListener('click', () => document.getElementById('stash-modal').classList.remove('hidden'));
+    document.getElementById('btn-close-stash').addEventListener('click', () => document.getElementById('stash-modal').classList.add('hidden'));
+    document.getElementById('btn-clear-stash').addEventListener('click', () => { stashItems = []; saveStash(); });
+    document.getElementById('btn-export-stash').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(stashItems, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'abismo_ceniza_alijo.json';
+      a.click();
+    });
+    document.getElementById('input-import-stash').addEventListener('change', (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (Array.isArray(parsed)) { stashItems = parsed; saveStash(); }
+        } catch (err) { /* ignore invalid file */ }
+      };
+      r.readAsText(f);
+    });
+
+    // P2P room modal
+    const code = `${'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]}${'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]}N-${10 + Math.floor(Math.random() * 89)}`;
+    document.getElementById('p2p-room-code').textContent = code;
+    const openP2P = () => document.getElementById('p2p-modal').classList.remove('hidden');
+    document.getElementById('btn-open-p2p').addEventListener('click', openP2P);
+    document.getElementById('btn-room-hud').addEventListener('click', openP2P);
+    document.getElementById('btn-close-p2p').addEventListener('click', () => document.getElementById('p2p-modal').classList.add('hidden'));
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const txt = document.getElementById('p2p-room-code').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+      }
+      document.getElementById('p2p-status-msg').textContent = `Código ${txt} copiado. Comparte el enlace cuando lo publiques en GitHub Pages para conectar por WebRTC.`;
+    });
+    document.getElementById('btn-join-room').addEventListener('click', () => {
+      const val = document.getElementById('p2p-join-input').value.trim().toUpperCase();
+      document.getElementById('p2p-status-msg').textContent = val
+        ? `Sala ${val} registrada. En esta vista previa local se ejecuta sin servidor externo; al publicar con PeerJS conectará directo con el anfitrión.`
+        : 'Escribe el código de sala de tu amigo para unirte.';
+    });
+
+    // Action buttons
+    document.getElementById('act-attack').addEventListener('click', () => performAttack(false, false));
+    document.getElementById('act-skill').addEventListener('click', () => performAttack(true, false));
+    document.getElementById('act-sacrifice').addEventListener('click', () => performAttack(false, true));
+    document.getElementById('act-interact').addEventListener('click', handleInteract);
+    document.getElementById('interact-hint').addEventListener('click', handleInteract);
+
+    document.getElementById('ov-power-1').addEventListener('click', () => castOverlordPower(1));
+    document.getElementById('ov-power-2').addEventListener('click', () => castOverlordPower(2));
+    document.getElementById('ov-power-3').addEventListener('click', () => castOverlordPower(3));
+    document.getElementById('ov-skip-boss').addEventListener('click', () => { if (G.running) buildFloor(4); });
+
+    // Touch D-Pad
+    document.querySelectorAll('.dpad-btn').forEach(b => {
+      const dir = b.dataset.dir;
+      const setD = (val) => { touchDir[dir] = val; };
+      b.addEventListener('pointerdown', () => setD(true));
+      b.addEventListener('pointerup', () => setD(false));
+      b.addEventListener('pointerleave', () => setD(false));
+    });
+
+    // Keyboard
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (!G.running || G.paused) return;
+      if (e.code === 'Space') { e.preventDefault(); performAttack(false, false); }
+      else if (e.code === 'KeyQ') performAttack(true, false);
+      else if (e.code === 'KeyF') performAttack(false, true);
+      else if (e.code === 'KeyE') handleInteract();
+      else if (e.code === 'Digit1') usePotion(0);
+      else if (e.code === 'Digit2') usePotion(1);
+      else if (e.code === 'Digit3') usePotion(2);
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  }
+
+  window.onload = function() {
+    resizeRenderer();
+    loadStash();
+    renderSelectionCards();
+    setupEvents();
+    // Render atmospheric preview floor behind lobby
+    buildFloor(1);
+    camera.position.set(10, 16, 14);
+    camera.lookAt(8, 0, -6);
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animFrameId = requestAnimationFrame(tick);
+  };
+})();
+</script>
+</body>
+</html>
