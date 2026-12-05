@@ -49,9 +49,9 @@
   const PHYSICS = {
     gravity: 28,
     jumpSpeed: 8.4,
-    playerRadius: 0.48,
-    enemyRadius: 0.52,
-    bossRadius: 0.95,
+    playerRadius: 0.42,
+    enemyRadius: 0.42,
+    bossRadius: 0.8,
     accelRate: 12,
     decelRate: 16,
     airAccel: 6.5,

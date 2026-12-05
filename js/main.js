@@ -3170,6 +3170,7 @@
     const fDef = Cfg.FLOORS[Math.max(0, Math.min(Cfg.FLOORS.length - 1, (G.floor || 1) - 1))];
     const floorBadge = document.getElementById('hud-floor-badge');
     floorBadge.textContent = `Piso ${G.floor} · ${G.floorThemeName || fDef.name}`;
+    floorBadge.title = floorBadge.textContent;
     floorBadge.dataset.pos = `${G.playerPos.x.toFixed(1)},${G.playerPos.z.toFixed(1)}`;
     const dCfg = G.difficulty || Cfg.DIFFICULTY_PRESETS.normal;
     const diffEl = document.getElementById('hud-diff-badge');
@@ -3533,6 +3534,7 @@
         const tray = document.getElementById('dice-tray');
         if (tray) tray.classList.add('hidden');
         G.paused = false;
+        updateHUD();
       }
       if (order[i] === 'end-modal') {
         const back = document.getElementById('btn-restart-menu');
@@ -4102,6 +4104,29 @@
 
     document.getElementById('legacy-item-select').addEventListener('change', updateLegacyLabel);
     document.getElementById('btn-start-game').addEventListener('click', startGame);
+    const bindHudFold = (btnId, hostId) => {
+      const btn = document.getElementById(btnId);
+      const host = document.getElementById(hostId);
+      if (!btn || !host) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = host.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    };
+    bindHudFold('btn-hud-details', 'hud-top-left');
+    bindHudFold('btn-hud-tools', 'hud-top-right');
+    window.addEventListener('pointerdown', (e) => {
+      ['hud-top-left', 'hud-top-right'].forEach((id) => {
+        const host = document.getElementById(id);
+        if (!host || !host.classList.contains('is-open')) return;
+        if (!host.contains(e.target)) {
+          host.classList.remove('is-open');
+          const toggle = host.querySelector('[aria-expanded="true"]');
+          if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
     window.addEventListener('pointerdown', (e) => {
       if (!G.death) return;
       if (e.target && e.target.closest && e.target.closest('#end-modal')) return;

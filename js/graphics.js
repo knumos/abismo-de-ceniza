@@ -792,13 +792,13 @@
 
     if (archetype === 'swarm') {
       // Detailed Abyssal Arachnid Rig: cephalothorax, segmented abdomen, 6 jointed legs, mandibles, dorsal crystal
-      const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.36 * scale, 10, 8), primaryMat);
+      const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.26 * scale, 8, 6), primaryMat);
       thorax.scale.set(1.05, 0.7, 1.15);
       thorax.position.set(0, 0.42 * scale, 0.14 * scale);
       thorax.castShadow = true;
       bodyPivot.add(thorax);
 
-      const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.42 * scale, 10, 8), darkArmorMat);
+      const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.28 * scale, 8, 6), darkArmorMat);
       abdomen.scale.set(1.12, 0.82, 1.38);
       abdomen.position.set(0, 0.52 * scale, -0.44 * scale);
       abdomen.castShadow = true;
@@ -885,23 +885,23 @@
     // Articulated 2-joint Legs: thigh + pivoting knee + bronze/iron greave + boot (0.92m hip -> 0.00m foot)
     const armorToneMat = (archetype === 'cenizero') ? bronzeMat : steelMat;
     const buildLeg = (legGrp, kneeGrp, side) => {
-      legGrp.position.set(side * 0.17 * scale, 0.92 * scale, 0);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115 * scale, 0.092 * scale, 0.44 * scale, 8), darkArmorMat);
+      legGrp.position.set(side * 0.11 * scale, 0.92 * scale, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078 * scale, 0.062 * scale, 0.44 * scale, 7), darkArmorMat);
       thigh.position.y = -0.22 * scale;
       thigh.castShadow = true;
       legGrp.add(thigh);
 
       kneeGrp.position.set(0, -0.45 * scale, 0);
-      const kneeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.12 * scale, 0.095 * scale, 0.13 * scale), armorToneMat);
+      const kneeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.09 * scale, 0.07 * scale, 0.09 * scale), armorToneMat);
       kneeGuard.position.set(0, 0, 0.04 * scale);
       kneeGrp.add(kneeGuard);
 
-      const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * scale, 0.074 * scale, 0.41 * scale, 8), armorToneMat);
+      const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.062 * scale, 0.05 * scale, 0.41 * scale, 7), armorToneMat);
       greave.position.y = -0.205 * scale;
       greave.castShadow = true;
       kneeGrp.add(greave);
 
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.125 * scale, 0.1 * scale, 0.24 * scale), darkArmorMat);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.1 * scale, 0.07 * scale, 0.18 * scale), darkArmorMat);
       boot.position.set(0, -0.42 * scale, 0.045 * scale);
       boot.castShadow = true;
       kneeGrp.add(boot);
@@ -913,18 +913,18 @@
     buildLeg(rightLeg, rightKnee, 1);
 
     // Waist, Spartan Belt & Layered Pteruges Tassets
-    const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.25 * scale, 0.22 * scale, 8), darkArmorMat);
+    const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.145 * scale, 0.155 * scale, 0.16 * scale, 7), darkArmorMat);
     waist.position.y = 0.98 * scale;
     bodyPivot.add(waist);
 
-    const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.16 * scale, 0.11 * scale, 0.08 * scale), trimMat);
-    beltBuckle.position.set(0, 0.99 * scale, 0.24 * scale);
+    const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.1 * scale, 0.07 * scale, 0.04 * scale), trimMat);
+    beltBuckle.position.set(0, 0.99 * scale, 0.16 * scale);
     bodyPivot.add(beltBuckle);
 
     for (let pt = 0; pt < 6; pt++) {
       const pAng = ((pt / 6) - 0.5) * Math.PI * 1.45;
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, 0.28 * scale, 0.045 * scale), (pt % 2 === 0) ? darkArmorMat : armorToneMat);
-      strap.position.set(Math.sin(pAng) * 0.25 * scale, 0.80 * scale, Math.cos(pAng) * 0.22 * scale);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.07 * scale, 0.32 * scale, 0.02 * scale), (pt % 2 === 0) ? clothMat : armorToneMat);
+      strap.position.set(Math.sin(pAng) * 0.16 * scale, 0.78 * scale, Math.cos(pAng) * 0.12 * scale);
       strap.rotation.y = pAng;
       strap.rotation.x = -0.14;
       strap.castShadow = true;
@@ -932,18 +932,18 @@
     }
 
     // Athletic V-Tapered Heroic Torso + Muscular Bronze/Steel Cuirass + Gorget
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * scale, 0.23 * scale, 0.62 * scale, 9), primaryMat);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.135 * scale, 0.58 * scale, 8), primaryMat);
     torso.position.y = 1.36 * scale;
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    const breastplate = new THREE.Mesh(new THREE.BoxGeometry(0.46 * scale, 0.36 * scale, 0.22 * scale), armorToneMat);
-    breastplate.position.set(0, 1.41 * scale, 0.13 * scale);
+    const breastplate = new THREE.Mesh(new THREE.BoxGeometry(0.3 * scale, 0.3 * scale, 0.1 * scale), armorToneMat);
+    breastplate.position.set(0, 1.4 * scale, 0.1 * scale);
     breastplate.castShadow = true;
     bodyPivot.add(breastplate);
 
     if (archetype === 'tejedor' || archetype === 'boticaria' || archetype === 'cantor' || archetype === 'pielcambiante' || archetype === 'rastreacriptas' || archetype === 'tor_sed' || archetype === 'tor_techo' || archetype === 'ghost') {
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * scale, 0.40 * scale, 0.66 * scale, 8), clothMat);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 0.5 * scale, 7), clothMat);
       skirt.position.y = 0.68 * scale;
       bodyPivot.add(skirt);
     }
@@ -953,14 +953,14 @@
     chestTrim.position.set(0, 1.45 * scale, 0.25 * scale);
     bodyPivot.add(chestTrim);
 
-    const gorget = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.27 * scale, 0.13 * scale, 8), armorToneMat);
+    const gorget = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * scale, 0.15 * scale, 0.1 * scale, 7), armorToneMat);
     gorget.position.y = 1.69 * scale;
     bodyPivot.add(gorget);
 
     // Heroic Shoulder-Mounted 3-Segment Flowing Cape / Backpack Pivot
     capePivot.position.set(0, 1.64 * scale, -0.20 * scale);
     if (archetype === 'boticaria') {
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.40 * scale, 0.46 * scale, 0.24 * scale), darkArmorMat);
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.26 * scale, 0.32 * scale, 0.14 * scale), darkArmorMat);
       pack.position.set(0, -0.22 * scale, -0.10 * scale);
       pack.castShadow = true;
       capePivot.add(pack);
@@ -997,7 +997,7 @@
     } else {
       // 3-Segment Articulated Heroic Mantle & Flowing War Cape (Spartan Crimson on cenizero)
       const activeCapeMat = (archetype === 'cenizero') ? crimsonClothMat : clothMat;
-      const capeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.56 * scale, 0.44 * scale, 0.045 * scale), activeCapeMat);
+      const capeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.38 * scale, 0.4 * scale, 0.03 * scale), activeCapeMat);
       capeUpper.position.set(0, -0.22 * scale, -0.04 * scale);
       capeUpper.castShadow = true;
       capePivot.add(capeUpper);
@@ -1011,14 +1011,14 @@
       capePivot.add(claspR);
 
       capeMidPivot.position.set(0, -0.43 * scale, -0.04 * scale);
-      const capeMid = new THREE.Mesh(new THREE.BoxGeometry(0.64 * scale, 0.46 * scale, 0.038 * scale), activeCapeMat);
+      const capeMid = new THREE.Mesh(new THREE.BoxGeometry(0.42 * scale, 0.42 * scale, 0.025 * scale), activeCapeMat);
       capeMid.position.set(0, -0.23 * scale, 0);
       capeMid.castShadow = true;
       capeMidPivot.add(capeMid);
       capePivot.add(capeMidPivot);
 
       capeLowPivot.position.set(0, -0.45 * scale, 0);
-      const capeLow = new THREE.Mesh(new THREE.BoxGeometry(0.72 * scale, 0.42 * scale, 0.032 * scale), activeCapeMat);
+      const capeLow = new THREE.Mesh(new THREE.BoxGeometry(0.46 * scale, 0.4 * scale, 0.02 * scale), activeCapeMat);
       capeLow.position.set(0, -0.21 * scale, 0);
       capeLow.castShadow = true;
       capeLowPivot.add(capeLow);
@@ -1077,14 +1077,14 @@
 
     // ==================== HEROIC PROPORTIONAL HEAD & HELM (y = 1.88m) ====================
     head.position.set(0, 1.88 * scale, 0);
-    const skull = new THREE.Mesh(new THREE.OctahedronGeometry(0.195 * scale, 1), darkArmorMat);
-    skull.scale.set(0.95, 1.12, 1.0);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.13 * scale, 8, 6), darkArmorMat);
+    skull.scale.set(0.92, 1.08, 0.96);
     skull.castShadow = true;
     head.add(skull);
 
     for (let s = -1; s <= 1; s += 2) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032 * scale, 6, 6), eyeMat);
-      eye.position.set(s * 0.072 * scale, 0.02 * scale, 0.175 * scale);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018 * scale, 6, 5), eyeMat);
+      eye.position.set(s * 0.045 * scale, 0.012 * scale, 0.11 * scale);
       head.add(eye);
     }
 
@@ -1546,9 +1546,9 @@
 
     // ==================== HEROIC ARMS, PAULDRONS & GAUNTLETS ====================
     const buildArm = (armGrp, side) => {
-      armGrp.position.set(side * 0.40 * scale, 1.56 * scale, 0);
+      armGrp.position.set(side * 0.26 * scale, 1.56 * scale, 0);
       const pauldronGrp = new THREE.Group();
-      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.175 * scale, 8, 6), isBoss ? trimMat : armorToneMat);
+      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 7, 5), isBoss ? trimMat : armorToneMat);
       pauldron.scale.set(1.22, 0.78, 1.12);
       pauldron.position.set(side * 0.025 * scale, 0.05 * scale, 0);
       pauldron.castShadow = true;
@@ -1562,12 +1562,12 @@
       armGrp.add(pauldronGrp);
       if (side > 0) breakableArmor = pauldronGrp;
 
-      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.088 * scale, 0.078 * scale, 0.32 * scale, 7), primaryMat);
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052 * scale, 0.046 * scale, 0.32 * scale, 6), primaryMat);
       upperArm.position.y = -0.16 * scale;
       upperArm.castShadow = true;
       armGrp.add(upperArm);
 
-      const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * scale, 0.075 * scale, 0.30 * scale, 7), (archetype === 'cenizero') ? bronzeMat : darkArmorMat);
+      const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.048 * scale, 0.042 * scale, 0.28 * scale, 6), (archetype === 'cenizero') ? bronzeMat : darkArmorMat);
       gauntlet.position.y = -0.44 * scale;
       gauntlet.castShadow = true;
       armGrp.add(gauntlet);
@@ -2008,7 +2008,14 @@
       scale,
       baseWeaponReach: baseReach,
       weaponReach: baseReach,
-      groundShadow: shadow
+      groundShadow: shadow,
+      hitZones: {
+        head: { name: 'cabeza', y: 1.88 * scale, radius: 0.15 * scale },
+        torso: { name: 'torso', y: 1.36 * scale, radius: 0.2 * scale },
+        pelvis: { name: 'cintura', y: 0.98 * scale, radius: 0.15 * scale },
+        arm: { name: 'brazo', y: 1.3 * scale, radius: 0.07 * scale },
+        leg: { name: 'pierna', y: 0.5 * scale, radius: 0.08 * scale }
+      }
     };
   }
 

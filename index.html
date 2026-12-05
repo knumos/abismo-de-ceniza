@@ -27,43 +27,45 @@
   <!-- TOP HUD -->
   <div id="hud-top" class="hidden">
     <!-- Left: Floor & Stats -->
-    <div id="hud-top-left" class="glass-panel rounded-lg px-3 py-2 absolute top-2 left-2 z-35 max-w-[calc(100vw-16px)] sm:max-w-[calc(100vw-265px)]">
-      <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-        <span id="hud-floor-badge" class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-900/80 text-orange-200 border border-orange-500/40">Piso 1 · Criptas Húmedas</span>
-        <span id="hud-role-badge" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-600">El Cenizero</span>
-        <span id="hud-diff-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-red-950/80 text-orange-200 border border-orange-700/40">Abisal · 1J</span>
-        <span id="hud-seed-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900/90 text-amber-200 border border-slate-700">Semilla: ABM-101</span>
-        <span id="input-device-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700">Teclado + Ratón</span>
-        <span id="hud-status-tags" class="flex items-center gap-1"></span>
+    <div id="hud-top-left" class="hud-glass rounded-md absolute top-1.5 left-1.5 z-35">
+      <div class="hud-row">
+        <span id="hud-floor-badge" class="hud-badge hud-badge-floor">Piso 1 · Criptas Húmedas</span>
+        <span id="hud-role-badge" class="hud-badge hud-badge-role">El Cenizero</span>
+        <span id="hud-status-tags" class="hud-tags"></span>
+        <button id="btn-hud-details" type="button" class="hud-icon-btn" aria-expanded="false" title="Detalles de la expedición">Detalles</button>
       </div>
       <!-- HP & XP/Dark Energy bars -->
-      <div class="grid grid-cols-2 gap-2 min-w-[230px] sm:min-w-[310px]">
+      <div class="hud-bars">
         <div>
-          <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+          <div class="hud-bar-label">
             <span id="bar1-label" class="text-red-300">Vida</span>
             <span id="bar1-val" class="text-slate-100">14 / 14</span>
           </div>
-          <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div class="hud-bar-track">
             <div id="bar1-fill" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-150" style="width:100%"></div>
           </div>
         </div>
         <div>
-          <div class="flex justify-between text-[11px] font-semibold mb-0.5">
+          <div class="hud-bar-label">
             <span id="bar2-label" class="text-amber-300">XP (Nv 1)</span>
             <span id="bar2-val" class="text-slate-100">0 / 10</span>
           </div>
-          <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div class="hud-bar-track">
             <div id="bar2-fill" class="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all duration-150" style="width:0%"></div>
           </div>
         </div>
       </div>
-      <!-- Resource row -->
-      <div id="hud-resources" class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-slate-300">
-        <span>Armadura: <strong id="res-armor" class="text-sky-300">2</strong></span>
-        <span>Raciones: <strong id="res-food" class="text-emerald-300">4</strong></span>
-        <span>Oro: <strong id="res-gold" class="text-yellow-300">2</strong></span>
-        <span>Dados: <strong id="res-dice" class="text-amber-200">1/3</strong></span>
-        <span class="hidden sm:inline text-slate-500">|</span>
+      <div id="hud-resources" class="hud-vitals">
+        <span>Arm <strong id="res-armor" class="text-sky-300">2</strong></span>
+        <span>Rac <strong id="res-food" class="text-emerald-300">4</strong></span>
+        <span>Oro <strong id="res-gold" class="text-yellow-300">2</strong></span>
+        <span>Dad <strong id="res-dice" class="text-amber-200">1/3</strong></span>
+        <span id="torment-wrap" class="hidden">Peso <strong id="torment-pips" class="text-orange-200">○○○○○○○</strong> <span id="torment-name" class="text-slate-400"></span></span>
+      </div>
+      <div id="hud-details" class="hud-details">
+        <span id="hud-diff-badge" class="hud-badge">Abisal · 1J</span>
+        <span id="hud-seed-badge" class="hud-badge">Semilla: ABM-101</span>
+        <span id="input-device-badge" class="hud-badge">Teclado + Ratón</span>
         <span>Arma: <strong id="slot-weapon" class="text-orange-300">Base</strong></span>
         <span>Coraza: <strong id="slot-armor" class="text-sky-300">Base</strong></span>
         <span>Reliquia: <strong id="slot-relic" class="text-amber-300">Vacío</strong></span>
@@ -71,13 +73,12 @@
         <span>Forma: <strong id="hud-form" class="text-orange-200">—</strong></span>
         <span>Patrón: <strong id="hud-patron" class="text-amber-100">—</strong></span>
         <span>Mascota: <strong id="hud-pet" class="text-lime-200">—</strong></span>
-        <span id="torment-wrap" class="hidden">Peso: <strong id="torment-pips" class="text-orange-200">○○○○○○○</strong> <span id="torment-name" class="text-slate-400"></span></span>
         <span id="res-gear" class="hidden">Ninguno</span>
       </div>
     </div>
 
     <!-- Live Desktop Paper-Doll Card (click opens detailed Cuerpo modal) -->
-    <div id="hud-paperdoll" class="hidden md:flex flex-col gap-1.5 absolute top-[9.75rem] left-2 z-30 w-[13.25rem] glass-panel card-frame rounded-lg p-2.5 cursor-pointer" title="Equipo actual y estadísticas (clic para ampliar)">
+    <div id="hud-paperdoll" class="flex-col gap-1 absolute left-1.5 z-30 cursor-pointer hud-glass rounded-md" title="Equipo actual y estadísticas (clic para ampliar)">
       <div class="flex items-center justify-between border-b border-amber-500/25 pb-1">
         <span id="hud-pd-class" class="font-display text-[11px] font-bold text-amber-200 truncate">El Cenizero</span>
         <span class="text-[9px] uppercase tracking-wider text-slate-400">Equipo</span>
@@ -95,25 +96,28 @@
     </div>
 
     <!-- Right: Minimap + Quick Utility -->
-    <div id="hud-top-right" class="flex items-start gap-2 absolute top-2 right-2 z-35">
-      <div class="flex flex-col gap-1.5">
-        <button id="btn-doll" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-amber-200" title="Equipo y estadísticas">Cuerpo</button>
-        <button id="btn-codice-hud" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-amber-100" title="Fragmentos de la bajada">Códice</button>
-        <button id="btn-jewel" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-lime-100" title="Usar la joya">Joya</button>
-        <button id="btn-jewel-refresh" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-lime-100" title="Pagar el refresco de la joya">Despertar</button>
-        <button id="btn-patron" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-amber-100" title="Habilidad del patrón, una vez por piso">Patrón [R]</button>
-        <button id="btn-pet" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-lime-200" title="Habilidad de la mascota">Mascota [V]</button>
-        <button id="btn-quality" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-orange-300" title="Cambiar calidad gráfica">Calidad: Alta</button>
-        <button id="btn-mute" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-slate-200" title="Silenciar audio">Audio: ON</button>
-        <button id="btn-room-hud" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-amber-300" title="Sala P2P">Sala P2P</button>
-        <button id="btn-menu-hud" type="button" class="btn-dark text-xs px-2.5 py-1.5 rounded font-semibold text-slate-300" title="Menú">Menú</button>
+    <div id="hud-top-right" class="absolute top-1.5 right-1.5 z-35 flex flex-col items-end gap-1">
+      <div class="flex items-start gap-1">
+        <button id="btn-menu-hud" type="button" class="hud-icon-btn" title="Menú">Menú</button>
+        <button id="btn-hud-tools" type="button" class="hud-icon-btn" aria-expanded="false" title="Más acciones">Más</button>
+        <canvas id="minimap-canvas" width="128" height="128"></canvas>
       </div>
-      <canvas id="minimap-canvas" width="128" height="128" class="hidden sm:block"></canvas>
+      <div id="hud-tools" class="hud-tools hud-glass">
+        <button id="btn-doll" type="button" class="btn-dark" title="Equipo y estadísticas">Cuerpo</button>
+        <button id="btn-codice-hud" type="button" class="btn-dark" title="Fragmentos de la bajada">Códice</button>
+        <button id="btn-jewel" type="button" class="btn-dark" title="Usar la joya">Joya</button>
+        <button id="btn-jewel-refresh" type="button" class="btn-dark" title="Pagar el refresco de la joya">Despertar</button>
+        <button id="btn-patron" type="button" class="btn-dark" title="Habilidad del patrón, una vez por piso">Patrón [R]</button>
+        <button id="btn-pet" type="button" class="btn-dark" title="Habilidad de la mascota">Mascota [V]</button>
+        <button id="btn-quality" type="button" class="btn-dark" title="Cambiar calidad gráfica">Calidad: Alta</button>
+        <button id="btn-mute" type="button" class="btn-dark" title="Silenciar audio">Audio: ON</button>
+        <button id="btn-room-hud" type="button" class="btn-dark" title="Sala P2P">Sala P2P</button>
+      </div>
     </div>
   </div>
 
   <!-- BOSS HP BAR (CENTER TOP) -->
-  <div id="boss-bar-wrap" class="hidden absolute top-36 sm:top-[9.25rem] left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md glass-panel rounded-lg px-3 py-2 pointer-events-none flex items-center gap-2.5">
+  <div id="boss-bar-wrap" class="hidden absolute left-1/2 -translate-x-1/2 z-20 w-[72%] max-w-sm hud-glass rounded-md px-2 py-1 pointer-events-none flex items-center gap-2">
     <div id="boss-portrait" class="w-10 h-10 rounded-full overflow-hidden border-2 border-[#b99136] shrink-0 bg-[#262226]"></div>
     <div class="flex-1 min-w-0">
       <div class="flex justify-between items-center text-xs mb-1">
@@ -127,7 +131,7 @@
   </div>
 
   <!-- DYNAMIC DUNGEON EVENT / PUZZLE BANNER -->
-  <div id="event-banner" class="hidden absolute top-36 sm:top-[9.25rem] left-1/2 -translate-x-1/2 z-25 w-[92%] max-w-md glass-panel rounded-lg px-3.5 py-2 pointer-events-none border border-amber-400/50">
+  <div id="event-banner" class="hidden absolute left-1/2 -translate-x-1/2 z-25 w-[78%] max-w-sm hud-glass rounded-md px-2 py-1 pointer-events-none border border-amber-400/40">
     <div class="flex items-center justify-between gap-2">
       <span id="event-banner-title" class="font-display font-bold text-xs sm:text-sm text-amber-300 tracking-wide">¡Evento!</span>
       <span id="event-banner-status" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900/90 text-amber-200 border border-slate-700">Activo</span>
@@ -136,7 +140,7 @@
   </div>
 
   <!-- INTERACTION PROMPT -->
-  <div id="interact-hint" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 z-20 glass-panel px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-amber-200 border border-amber-400/60 pointer-events-auto cursor-pointer">
+  <div id="interact-hint" class="hidden absolute left-1/2 z-20 hud-glass px-2.5 py-1 rounded-full text-[11px] font-semibold text-amber-200 border border-amber-400/50 pointer-events-auto cursor-pointer">
     Pulsa [E] o toca aquí para interactuar
   </div>
 
@@ -157,34 +161,34 @@
   <!-- BOTTOM HUD: HERO CONTROLS OR OVERLORD TACTICAL BAR -->
   <div id="hud-bottom" class="hidden">
     <!-- Hero Action Bar -->
-    <div id="hero-action-bar" class="glass-panel rounded-lg p-2 flex flex-wrap items-center gap-1.5 absolute bottom-2 left-2 z-35 max-w-[calc(100vw-16px)] md:max-w-[calc(100vw-310px)]">
+    <div id="hero-action-bar" class="hud-glass rounded-md flex flex-wrap items-center absolute bottom-1.5 left-1.5 z-35">
       <div id="scroll-bar" class="flex flex-wrap gap-1"></div>
       <button id="act-attack" type="button" class="action-btn btn-ember text-xs px-3 py-2 rounded font-bold text-white">
         <span class="cd-fill" id="cd-attack"></span>
-        <span class="btn-label">Atacar [Clic/Esp]</span>
+        <span class="btn-label">Atacar <span class="hud-key">Esp</span></span>
       </button>
       <button id="act-dash" type="button" class="action-btn btn-dark text-xs px-3 py-2 rounded font-bold text-sky-300 border-sky-500/40">
         <span class="cd-fill" id="cd-dash"></span>
-        <span class="btn-label">Dash [Shift]</span>
+        <span class="btn-label">Dash <span class="hud-key">Shift</span></span>
       </button>
       <button id="act-jump" type="button" class="action-btn btn-dark text-xs px-2.5 py-2 rounded font-bold text-amber-100">
-        <span class="btn-label">Saltar [J]</span>
+        <span class="btn-label">Saltar <span class="hud-key">J</span></span>
       </button>
       <button id="act-skill" type="button" class="action-btn btn-dark text-xs px-3 py-2 rounded font-bold text-orange-300">
         <span class="cd-fill" id="cd-skill"></span>
-        <span class="btn-label">Habilidad [Q]</span>
+        <span class="btn-label">Habilidad <span class="hud-key">Q</span></span>
       </button>
       <button id="act-sacrifice" type="button" class="action-btn btn-dark text-xs px-2.5 py-2 rounded font-bold text-amber-300" title="Proeza ⚡: paga 1 XP (o 2 Vida) para detonar un golpe crítico perforante en área">
         <span class="cd-fill" id="cd-sacrifice"></span>
-        <span class="btn-label">Proeza ⚡ [F]</span>
+        <span class="btn-label">Proeza <span class="hud-key">F</span></span>
       </button>
-      <button id="act-interact" type="button" class="btn-dark text-xs px-2.5 py-2 rounded font-bold text-amber-200">Usar [E]</button>
+      <button id="act-interact" type="button" class="btn-dark rounded font-bold text-amber-200" title="Usar: E">Usar <span class="hud-key">E</span></button>
       <div class="h-6 w-px bg-slate-700 mx-0.5 hidden sm:block"></div>
       <div id="potion-slots" class="flex items-center gap-1"></div>
     </div>
 
     <!-- Overlord Tactical Bar (Phase 1) -->
-    <div id="overlord-tactical-bar" class="hidden glass-panel rounded-lg p-2 flex flex-wrap items-center gap-1.5 absolute bottom-2 left-2 z-35 max-w-[calc(100vw-16px)] md:max-w-[calc(100vw-310px)]">
+    <div id="overlord-tactical-bar" class="hidden hud-glass rounded-md flex flex-wrap items-center absolute bottom-1.5 left-1.5 z-35">
       <span class="text-xs font-bold text-purple-300 px-1">Fase Táctica:</span>
       <span id="ov-reinforce-badge" class="text-xs font-bold px-2 py-1 rounded bg-purple-950/90 text-amber-300 border border-purple-500/40">Refuerzos ✪: 0/3</span>
       <button id="ov-power-1" type="button" class="btn-ember text-xs px-3 py-2 rounded font-bold text-white">Trampilla (30 EN)</button>
@@ -194,7 +198,7 @@
     </div>
 
     <!-- Compact Log -->
-    <div id="combat-log" class="hidden md:block glass-panel rounded-lg px-3 py-2 w-72 h-20 overflow-y-auto custom-scroll text-[11px] leading-snug text-slate-300 space-y-0.5 absolute bottom-2 right-2 z-35"></div>
+    <div id="combat-log" class="hidden md:block hud-glass rounded-md px-2 py-1 overflow-y-auto custom-scroll leading-snug text-slate-300 space-y-0.5 absolute bottom-1.5 right-1.5 z-35"></div>
   </div>
 
   <!-- START / LOBBY MODAL -->

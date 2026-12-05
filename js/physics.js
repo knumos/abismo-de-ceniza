@@ -14,10 +14,12 @@
   function bodyRadius(actor) {
     const P = Cfg.PHYSICS;
     if (!actor) return P.playerRadius;
-    if (actor.isBoss) return P.bossRadius;
-    if (actor.archetype === 'swarm' || actor.archetype === 'goblin') return 0.38;
-    if (actor.archetype === 'brute' || actor.archetype === 'werewolf') return 0.64;
-    return P.enemyRadius;
+    const zone = actor.rig && actor.rig.hitZones && actor.rig.hitZones.torso;
+    const visual = zone && zone.radius ? zone.radius * 2.2 : 0;
+    if (actor.isBoss) return Math.max(0.72, visual);
+    if (actor.archetype === 'swarm' || actor.archetype === 'goblin') return Math.max(0.32, visual || 0.34);
+    if (actor.archetype === 'brute' || actor.archetype === 'werewolf') return Math.max(0.5, visual);
+    return Math.max(0.38, visual || P.enemyRadius);
   }
 
   function isAirborne(actor) {
