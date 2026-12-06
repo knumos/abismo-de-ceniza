@@ -846,11 +846,15 @@
     stalker: 1, vampire: 1, bestia_ceniza: 1, boss4: 1, boss_champion: 1, tor_cobrador: 1, tor_sed: 1
   };
   const TINT = {
-    cenizero: 0x8a6848, rastreacriptas: 0x5e6c74, vigia: 0x556048, centinela: 0x6e747c,
-    tejedor: 0x5a5164, boticaria: 0x4e6254, pielcambiante: 0x6a5642, cantor: 0x645868,
-    sin_maestro: 0x5c564e, brute: 0x4e4944, zombie: 0x556048, vampire: 0x5a3a40,
-    werewolf: 0x524438, goblin: 0x556038, acolyte: 0x463e52, stalker: 0x5e4a3a,
+    cenizero: 0x7a4e32, rastreacriptas: 0x3c4650, vigia: 0x3e4c38, centinela: 0x5a626c,
+    tejedor: 0x3a3350, boticaria: 0x3e5244, pielcambiante: 0x6a4830, cantor: 0x5a4860,
+    sin_maestro: 0x534c44, brute: 0x3a322c, zombie: 0x556048, vampire: 0x1a161c,
+    werewolf: 0x5a4030, goblin: 0x4a6230, acolyte: 0x2c2638, stalker: 0x4a3c30,
     merchant: 0x3e4650, ghost: 0x6a6e72
+  };
+  const SKIN = {
+    goblin: 0x6e923c, vampire: 0xd4c6b2, werewolf: 0x6a4c34, brute: 0xc2a07a,
+    bestia_ceniza: 0x6a4c34
   };
 
   function attachOutfit(animRoot, template) {
@@ -874,13 +878,15 @@
     return found;
   }
 
-  function placeGrip(hand, pivot) {
+  function placeGrip(hand, pivot, lift) {
     const finger = hand.children.find((c) => c.name && c.name.indexOf('index_01') === 0);
     const dir = finger ? finger.position.clone() : new THREE.Vector3(0, 0.08, 0);
     if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
+    if (lift) dir.y += lift * dir.length();
     dir.normalize();
     pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-    pivot.position.copy(dir).multiplyScalar(0.07);
+    pivot.position.copy(dir).multiplyScalar(0.06);
+    if (lift) pivot.position.y += 0.05;
   }
 
   function alignPivotToForward(bone, pivot) {
@@ -905,6 +911,14 @@
     }
     mesh.scale.setScalar(scale);
     if (rotX) mesh.rotation.x = rotX;
+    mesh.updateMatrix();
+    if (mesh.geometry) {
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const bb = mesh.geometry.boundingBox.clone();
+      bb.applyMatrix4(mesh.matrix);
+      mesh.position.z += -bb.min.z + 0.03;
+      if (bb.min.y < -0.05) mesh.position.y += -bb.min.y * 0.35;
+    }
     mesh.castShadow = true;
     return mesh;
   }
@@ -923,11 +937,11 @@
     if (archetype === 'vigia') {
       if (prop('crossbow_1handed', 0.85)) return g;
     } else if (archetype === 'tejedor' || archetype === 'acolyte') {
-      if (prop('staff', 0.7)) return g;
+      if (prop('staff', 0.48)) return g;
     } else if (archetype === 'boticaria' || archetype === 'pielcambiante') {
-      if (prop('wand', 0.9)) return g;
+      if (prop('wand', 0.72)) return g;
     } else if (archetype === 'brute' || archetype === 'boss1' || archetype === 'tor_tos') {
-      if (prop('axe_1handed', 0.72)) return g;
+      if (prop('axe_1handed', 0.62)) return g;
     } else if (archetype === 'rastreacriptas' || archetype === 'goblin' || archetype === 'sin_maestro' || archetype === 'cantor') {
       if (prop('dagger', 0.85)) return g;
     } else if (archetype === 'werewolf' || archetype === 'bestia_ceniza' || archetype === 'tor_sed') {
@@ -955,12 +969,7 @@
       blade.position.set(0.08, 0, 0.55);
       g.add(blade);
     } else if (archetype === 'werewolf' || archetype === 'bestia_ceniza' || archetype === 'tor_sed') {
-      [-0.05, 0, 0.05].forEach((x) => {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.28, 4), steel);
-        claw.rotation.x = Math.PI / 2;
-        claw.position.set(x, 0, 0.22);
-        g.add(claw);
-      });
+      return g;
     } else if (archetype === 'rastreacriptas' || archetype === 'goblin' || archetype === 'sin_maestro' || archetype === 'cantor') {
       put(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.1, 5), grip), 0.04).rotation.x = Math.PI / 2;
       const blade = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.32, 5), steel);
@@ -990,7 +999,7 @@
     const round = takeProp('shield_round', 0.42);
     const tower = takeProp('shield_square', 0.5);
     if (archetype === 'cenizero' && round) { g.add(round); return g; }
-    if ((archetype === 'centinela' || archetype === 'brute') && tower) { g.add(tower); return g; }
+    if (archetype === 'centinela' && tower) { g.add(tower); return g; }
     if (archetype === 'cenizero') {
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0x6e3030, roughness: 0.7, metalness: 0.08 }));
       disc.rotation.z = Math.PI / 2;
@@ -1002,114 +1011,295 @@
       const face = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.62, 14, 1, false, -0.7, 1.4), new THREE.MeshStandardMaterial({ color: 0x8d939a, roughness: 0.55, metalness: 0.25 }));
       face.rotation.x = Math.PI / 2;
       g.add(face);
-    } else if (archetype === 'rastreacriptas' || archetype === 'werewolf' || archetype === 'goblin') {
+    } else if (archetype === 'rastreacriptas' || archetype === 'goblin') {
       g.add(dressWeapon(archetype, accent));
     }
     return g;
   }
 
+  function pbrMetal(hex, rough) {
+    return new THREE.MeshStandardMaterial({ color: hex, roughness: rough == null ? 0.55 : rough, metalness: 0.38 });
+  }
+
+  function addShadowFace(head, y, z, s) {
+    const face = new THREE.Mesh(
+      new THREE.SphereGeometry(s || 0.1, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x16120f, roughness: 0.96, metalness: 0 })
+    );
+    face.position.set(0, y == null ? 0.02 : y, z == null ? 0.03 : z);
+    head.add(face);
+  }
+
+  function buildCorinthian(head) {
+    const g = new THREE.Group();
+    g.position.set(0, 0.18, 0.04);
+    const bronze = pbrMetal(0x5a3c22, 0.5);
+    const face = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x1a140f, roughness: 0.95, metalness: 0 })
+    );
+    face.scale.set(1.15, 1.25, 0.72);
+    face.position.set(0, -0.01, 0.125);
+    g.add(face);
+    const pts = [
+      new THREE.Vector2(0.02, 0.15),
+      new THREE.Vector2(0.1, 0.12),
+      new THREE.Vector2(0.145, 0.04),
+      new THREE.Vector2(0.14, -0.03),
+      new THREE.Vector2(0.1, -0.09),
+      new THREE.Vector2(0.05, -0.13)
+    ];
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 18, 0.85, Math.PI * 2 - 1.7), bronze));
+    [-1, 1].forEach((s) => {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.11, 0.05), bronze);
+      cheek.position.set(s * 0.09, -0.02, 0.1);
+      cheek.rotation.y = s * -0.45;
+      g.add(cheek);
+    });
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.028, 0.04), bronze);
+    brow.position.set(0, 0.04, 0.145);
+    brow.rotation.x = -0.15;
+    g.add(brow);
+    const nasal = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.08, 0.025), bronze);
+    nasal.position.set(0, -0.01, 0.16);
+    g.add(nasal);
+    const crest = new THREE.Mesh(
+      new THREE.BoxGeometry(0.018, 0.07, 0.2),
+      new THREE.MeshStandardMaterial({ color: 0x8a2420, roughness: 0.55, metalness: 0.15 })
+    );
+    crest.position.set(0, 0.16, 0.0);
+    g.add(crest);
+    head.add(g);
+  }
+
+  function buildGreatHelm(head) {
+    const g = new THREE.Group();
+    g.position.set(0, 0.18, 0.035);
+    const steel = pbrMetal(0x242a30, 0.62);
+    steel.metalness = 0.22;
+    const visor = new THREE.MeshStandardMaterial({ color: 0x070605, roughness: 0.92, metalness: 0.05 });
+    const pts = [
+      new THREE.Vector2(0.02, 0.16),
+      new THREE.Vector2(0.09, 0.14),
+      new THREE.Vector2(0.15, 0.05),
+      new THREE.Vector2(0.155, -0.03),
+      new THREE.Vector2(0.12, -0.1),
+      new THREE.Vector2(0.06, -0.15),
+      new THREE.Vector2(0.025, -0.17)
+    ];
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 18), steel));
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.18, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0x1a1e22, roughness: 0.88, metalness: 0.06 })
+    );
+    plate.position.set(0, -0.01, 0.13);
+    g.add(plate);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 0.04), visor);
+    eye.position.set(0, 0.02, 0.155);
+    g.add(eye);
+    const breath = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.04), visor);
+    breath.position.set(0, -0.05, 0.152);
+    g.add(breath);
+    head.add(g);
+  }
+
+  function buildWolfHead(head) {
+    const fur = new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: 0.9, metalness: 0.02 });
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 10, 8), fur);
+    skull.scale.set(1.05, 1.2, 1.08);
+    skull.position.set(0, 0.18, 0.02);
+    head.add(skull);
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.05, 0.16, 6), fur);
+    snout.rotation.x = Math.PI / 2;
+    snout.position.set(0, 0.15, 0.16);
+    head.add(snout);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.7 }));
+    nose.position.set(0, 0.15, 0.24);
+    head.add(nose);
+    [-1, 1].forEach((s) => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.14, 4), fur);
+      ear.position.set(s * 0.07, 0.3, 0.0);
+      ear.rotation.z = s * -0.2;
+      head.add(ear);
+    });
+  }
+
+  function addRobe(root, tint, open) {
+    const pelvis = findBone(root, 'pelvis');
+    if (!pelvis) return;
+    const cloth = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.84, metalness: 0.03, side: THREE.DoubleSide });
+    const robe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.32, 0.86, 14, 1, true, open ? -1.15 : 0, open ? 2.3 : Math.PI * 2),
+      cloth
+    );
+    robe.position.set(0, -0.38, open ? 0.02 : 0);
+    pelvis.add(robe);
+  }
+
   function dressIdentity(root, head, spine, archetype, tint) {
     const cloth = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.82, metalness: 0.04, side: THREE.DoubleSide });
-    const metal = new THREE.MeshStandardMaterial({ color: 0x6e675c, roughness: 0.48, metalness: 0.32 });
+    const bronze = pbrMetal(0x6b4a2e, 0.46);
+    const steel = pbrMetal(0x4e565e, 0.38);
     const dark = new THREE.MeshStandardMaterial({ color: 0x1a1614, roughness: 0.9, metalness: 0.02 });
-    const hooded = archetype === 'rastreacriptas' || archetype === 'vigia' || archetype === 'brute' || archetype === 'acolyte' || archetype === 'merchant' || archetype === 'stalker';
-    if (hooded) {
-      const shadow = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), dark);
-      shadow.scale.set(0.9, 1.05, 0.7);
-      shadow.position.set(0, 0.04, 0.09);
-      head.add(shadow);
-    } else if (archetype === 'centinela' || archetype === 'cenizero' || archetype === 'boss1') {
-      const helm = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), metal);
-      helm.position.set(0, 0.05, 0.01);
-      head.add(helm);
-      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.04), new THREE.MeshBasicMaterial({ color: 0x0c0a09 }));
-      slit.position.set(0, 0.06, 0.12);
+    if (archetype === 'cenizero') buildCorinthian(head);
+    else if (archetype === 'centinela' || archetype === 'boss1') buildGreatHelm(head);
+    else if (archetype === 'werewolf' || archetype === 'bestia_ceniza') buildWolfHead(head);
+    else if (archetype === 'goblin') {
+      const skin = new THREE.MeshStandardMaterial({ color: 0x6e923c, roughness: 0.8, metalness: 0.02 });
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 4), skin);
+        ear.position.set(s * 0.12, 0.2, 0);
+        ear.rotation.z = s * -1.2;
+        head.add(ear);
+      });
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), skin);
+      nose.scale.set(0.75, 0.65, 1.5);
+      nose.position.set(0, 0.16, 0.14);
+      head.add(nose);
+    } else if (archetype === 'brute') {
+      const hoodMat = new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide });
+      const pts = [
+        new THREE.Vector2(0.03, 0.32),
+        new THREE.Vector2(0.12, 0.28),
+        new THREE.Vector2(0.14, 0.18),
+        new THREE.Vector2(0.12, 0.08),
+        new THREE.Vector2(0.06, 0.03)
+      ];
+      head.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 12), hoodMat));
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 0.025), new THREE.MeshBasicMaterial({ color: 0x0a0908 }));
+      slit.position.set(0, 0.18, 0.135);
       head.add(slit);
-      if (archetype === 'cenizero') {
-        const crest = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.05), new THREE.MeshStandardMaterial({ color: 0x6a3030, roughness: 0.7 }));
-        crest.position.set(0, 0.2, -0.01);
-        head.add(crest);
-      }
+    } else if (archetype === 'acolyte') {
+      const hoodMat = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide });
+      const pts = [
+        new THREE.Vector2(0.04, 0.33),
+        new THREE.Vector2(0.14, 0.26),
+        new THREE.Vector2(0.16, 0.16),
+        new THREE.Vector2(0.12, 0.05)
+      ];
+      head.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 12, 0.6, Math.PI * 2 - 1.2), hoodMat));
+      addShadowFace(head, 0.18, 0.05, 0.1);
     } else if (archetype === 'tejedor') {
-      const mitre = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 4), cloth);
-      mitre.position.y = 0.22;
+      const mitre = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 4), cloth);
+      mitre.position.y = 0.3;
       head.add(mitre);
-      const veil = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), dark);
-      veil.position.set(0, 0.04, 0.05);
-      head.add(veil);
+      addShadowFace(head, 0.18, 0.05, 0.1);
     } else if (archetype === 'boticaria') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.018, 12), cloth);
-      brim.position.y = 0.12;
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.016, 12), cloth);
+      brim.position.y = 0.28;
       head.add(brim);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 8), cloth);
-      cone.position.y = 0.22;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 8), cloth);
+      cone.position.y = 0.38;
       head.add(cone);
-      const mask = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd9ccb4, roughness: 0.6 }));
-      mask.scale.set(1, 0.7, 1.2);
-      mask.position.set(0, 0.02, 0.08);
-      head.add(mask);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), new THREE.MeshStandardMaterial({ color: 0xd9ccb4, roughness: 0.6 }));
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, 0.17, 0.14);
+      head.add(beak);
     } else if (archetype === 'pielcambiante') {
-      for (let s = -1; s <= 1; s += 2) {
-        const antler = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.22, 4), new THREE.MeshStandardMaterial({ color: 0x6a5038, roughness: 0.7 }));
-        antler.position.set(s * 0.08, 0.16, 0);
-        antler.rotation.z = s * -0.4;
+      const fur = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.9, metalness: 0.02 });
+      [-1, 1].forEach((s) => {
+        const antler = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.2, 4), new THREE.MeshStandardMaterial({ color: 0x6a5038, roughness: 0.7 }));
+        antler.position.set(s * 0.08, 0.32, 0);
+        antler.rotation.z = s * -0.35;
         head.add(antler);
+      });
+      addShadowFace(head, 0.18, 0.05, 0.1);
+      if (spine) {
+        const mantle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.05, 6, 12), fur);
+        mantle.rotation.x = Math.PI / 2;
+        mantle.position.set(0, 0.1, 0);
+        spine.add(mantle);
       }
-      const mask = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), dark);
-      mask.position.set(0, 0.04, 0.06);
-      head.add(mask);
     } else if (archetype === 'cantor') {
-      const veil = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 6), cloth);
-      veil.position.set(0, 0.12, -0.02);
+      const veil = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.32, 6), cloth);
+      veil.position.set(0, 0.28, 0.0);
       head.add(veil);
-    } else if (archetype === 'sin_maestro' || archetype === 'goblin') {
-      const patch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.02), metal);
-      patch.position.set(-0.03, 0.06, 0.1);
-      head.add(patch);
-      const wrap = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), dark);
-      wrap.scale.set(1.1, 0.55, 0.7);
-      wrap.position.set(0, 0.01, 0.07);
-      head.add(wrap);
+      addShadowFace(head, 0.18, 0.06, 0.09);
     } else if (archetype === 'vampire') {
-      const mask = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), dark);
-      mask.scale.set(1, 0.7, 0.8);
-      mask.position.set(0, 0.02, 0.07);
-      head.add(mask);
-    } else if (archetype === 'werewolf' || archetype === 'bestia_ceniza') {
-      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 0.8 }));
-      snout.scale.set(0.8, 0.55, 1.6);
-      snout.position.set(0, 0.0, 0.1);
-      head.add(snout);
-    } else {
-      const mask = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), dark);
-      mask.position.set(0, 0.04, 0.07);
-      head.add(mask);
+      const neck = findBone(root, 'neck_01');
+      if (neck) {
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.07, 0.14, 8, 1, true), cloth);
+        collar.position.y = 0.02;
+        neck.add(collar);
+      }
+    } else if (archetype === 'sin_maestro') {
+      const patch = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.028, 0.015), steel);
+      patch.position.set(-0.03, 0.2, 0.13);
+      head.add(patch);
+    } else if (archetype === 'rastreacriptas' || archetype === 'vigia' || archetype === 'stalker' || archetype === 'merchant') {
+      addShadowFace(head, 0.18, 0.08, 0.09);
     }
-    if (archetype === 'cenizero' || archetype === 'centinela' || archetype === 'brute') {
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.26, 14, 1, false, -0.85, 1.7), metal);
-      plate.position.set(0, 0.02, 0.1);
-      if (spine) spine.add(plate);
+
+    if (archetype === 'centinela') {
+      if (spine) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.22, 14, 1, false, -0.7, 1.4), steel);
+        plate.position.set(0, 0.04, 0.07);
+        spine.add(plate);
+      }
       ['upperarm_l', 'upperarm_r'].forEach((name) => {
         const arm = findBone(root, name);
         if (!arm) return;
-        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), metal);
-        pad.position.y = 0.02;
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), steel);
+        pad.position.set(0, 0.02, 0);
         arm.add(pad);
       });
-    }
-    if (archetype === 'tejedor' || archetype === 'acolyte' || archetype === 'cantor' || archetype === 'boticaria') {
       const pelvis = findBone(root, 'pelvis');
       if (pelvis) {
-        const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.62, 12, 1, true), cloth);
-        robe.position.set(0, -0.2, 0);
-        pelvis.add(robe);
+        [-0.07, 0, 0.07].forEach((x) => {
+          const tasset = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.02), steel);
+          tasset.position.set(x, -0.12, 0.1);
+          pelvis.add(tasset);
+        });
+      }
+      ['calf_l', 'calf_r'].forEach((name) => {
+        const calf = findBone(root, name);
+        if (!calf) return;
+        const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.2, 7), steel);
+        greave.position.y = -0.08;
+        calf.add(greave);
+      });
+    }
+    if (archetype === 'cenizero') {
+      const arm = findBone(root, 'upperarm_r');
+      const fore = findBone(root, 'lowerarm_r');
+      [arm, fore].forEach((bone, i) => {
+        if (!bone) return;
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(i ? 0.045 : 0.055, 0.04, 0.16, 7), bronze);
+        band.position.y = i ? -0.06 : -0.04;
+        bone.add(band);
+      });
+      const pelvis = findBone(root, 'pelvis');
+      if (pelvis) {
+        const leather = new THREE.MeshStandardMaterial({ color: 0x6a4030, roughness: 0.8, metalness: 0.05 });
+        for (let i = -2; i <= 2; i++) {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.012), leather);
+          strip.position.set(i * 0.04, -0.12, 0.09);
+          pelvis.add(strip);
+        }
       }
     }
-    if (archetype === 'vigia' || archetype === 'rastreacriptas') {
-      if (spine) {
-        const cloak = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.7), cloth);
-        cloak.position.set(0, -0.15, -0.12);
-        spine.add(cloak);
+    if (archetype === 'tejedor' || archetype === 'boticaria' || archetype === 'cantor' || archetype === 'acolyte') {
+      addRobe(root, tint, false);
+    }
+    if (archetype === 'vampire') addRobe(root, tint, true);
+    if (archetype === 'vigia' && spine) {
+      const cloak = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.05), cloth);
+      cloak.position.set(0, -0.32, -0.12);
+      spine.add(cloak);
+    } else if (archetype === 'rastreacriptas' && spine) {
+      const cloak = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.55), cloth);
+      cloak.position.set(0, -0.12, -0.12);
+      spine.add(cloak);
+    }
+    if (archetype === 'brute') {
+      const pelvis = findBone(root, 'pelvis');
+      if (pelvis) {
+        const apron = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.3, 0.5),
+          new THREE.MeshStandardMaterial({ color: 0x6a3030, roughness: 0.84, side: THREE.DoubleSide })
+        );
+        apron.position.set(0, -0.18, 0.12);
+        pelvis.add(apron);
       }
     }
   }
@@ -1179,15 +1369,17 @@
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
     const useSkeleton = archetype === 'zombie' && modelState.skeleton;
+    const lookScale = archetype === 'goblin' ? 0.84 : (archetype === 'brute' ? 1.12 : 1);
     const holder = new THREE.Group();
-    holder.scale.setScalar(scale * (useSkeleton ? 0.72 : 1));
+    holder.scale.setScalar(scale * lookScale * (useSkeleton ? 0.72 : 1));
     bodyPivot.add(holder);
 
     const clone = THREE.SkeletonUtils.clone(useSkeleton ? modelState.skeleton.scene : modelState.scene);
     holder.add(clone);
     clone.updateMatrixWorld(true);
     const tint = TINT[archetype] || 0x8a8078;
-    const flashMats = cloneMats(clone, useSkeleton ? 0xc8c2b4 : 0x8d6b52, 0x8d6b52);
+    const skinHex = SKIN[archetype] || 0xb89a7e;
+    const flashMats = cloneMats(clone, useSkeleton ? 0xc8c2b4 : skinHex, skinHex);
     const outfitName = useSkeleton ? null : (RANGER_ARCH[archetype] ? 'ranger' : 'peasant');
     const outfitSrc = outfitName && modelState.outfits && modelState.outfits[outfitName];
     const outfitMeshes = attachOutfit(clone, outfitSrc);
@@ -1199,9 +1391,13 @@
     const foreL = findBone(clone, 'lowerarm_l');
     const spine = findBone(clone, 'spine_02') || findBone(clone, 'spine_01');
     outfitMeshes.forEach((mesh) => {
-      if (mesh.name && mesh.name.indexOf('Head_Hood') >= 0) {
-        mesh.visible = archetype !== 'werewolf' && archetype !== 'bestia_ceniza' && archetype !== 'cenizero' && archetype !== 'centinela' && archetype !== 'tejedor' && archetype !== 'boticaria';
-      }
+      const n = mesh.name || '';
+      const hooded = archetype === 'rastreacriptas' || archetype === 'vigia' || archetype === 'stalker' || archetype === 'merchant';
+      if (n.indexOf('Head_Hood') >= 0) mesh.visible = hooded;
+      if (archetype === 'brute' && (n.indexOf('_Body') >= 0 || n.indexOf('Pauldron') >= 0 || n.indexOf('Belt') >= 0)) mesh.visible = false;
+      if ((archetype === 'werewolf' || archetype === 'bestia_ceniza') && (n.indexOf('Boots') >= 0 || n.indexOf('Pauldron') >= 0)) mesh.visible = false;
+      if (archetype === 'cenizero' && n.indexOf('Pauldron') >= 0) mesh.visible = false;
+      if (archetype === 'vampire' && n.indexOf('Pauldron') >= 0) mesh.visible = false;
     });
 
     const weaponPivot = new THREE.Group();
@@ -1214,10 +1410,29 @@
     weaponPivot.add(equippedWeaponGroup);
     offhandPivot.add(baseOffhandGroup);
     offhandPivot.add(equippedOffhandGroup);
+    const longArm = archetype === 'tejedor' || archetype === 'acolyte' || archetype === 'boticaria' || archetype === 'pielcambiante' || archetype === 'brute' || archetype === 'boss1' || archetype === 'vigia';
     if (handR) {
-      placeGrip(handR, weaponPivot);
+      placeGrip(handR, weaponPivot, longArm ? 1.4 : 0.35);
       handR.add(weaponPivot);
     } else bodyPivot.add(weaponPivot);
+    if (archetype === 'werewolf' || archetype === 'bestia_ceniza' || archetype === 'tor_sed') {
+      const clawMat = new THREE.MeshStandardMaterial({ color: 0xc8c2b4, roughness: 0.45, metalness: 0.25 });
+      [handR, handL].forEach((hand) => {
+        if (!hand) return;
+        const finger = hand.children.find((c) => c.name && c.name.indexOf('index_01') === 0);
+        const dir = finger ? finger.position.clone() : new THREE.Vector3(0, 0.08, 0);
+        if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
+        dir.normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        [-1, 0, 1].forEach((side) => {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.01, 0.09, 4), clawMat);
+          claw.quaternion.copy(q);
+          const lateral = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+          claw.position.copy(dir).multiplyScalar(0.08).add(lateral.multiplyScalar(side * 0.018));
+          hand.add(claw);
+        });
+      });
+    }
     const shieldHost = foreL || handL;
     if (shieldHost) {
       if (foreL) {
@@ -1275,6 +1490,31 @@
     }
     mixer.update(0.05);
     if (headBone && !useSkeleton) dressIdentity(clone, headBone, spine, archetype, tint);
+    const posture = [];
+    const bend = (name, ang) => {
+      const bone = findBone(clone, name);
+      if (!bone) return;
+      posture.push({ bone, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ang) });
+    };
+    if (archetype === 'goblin') {
+      bend('spine_01', 0.32);
+      bend('spine_02', 0.18);
+      bend('neck_01', -0.28);
+    } else if (archetype === 'brute') {
+      bend('spine_01', 0.22);
+      bend('spine_02', 0.1);
+      bend('neck_01', -0.16);
+    } else if (archetype === 'werewolf' || archetype === 'bestia_ceniza') {
+      bend('spine_01', 0.38);
+      bend('spine_02', 0.16);
+      bend('neck_01', -0.3);
+      bend('thigh_l', 0.4);
+      bend('thigh_r', 0.4);
+      bend('calf_l', -0.65);
+      bend('calf_r', -0.65);
+      bend('foot_l', 0.4);
+      bend('foot_r', 0.4);
+    }
     const curlFingers = [];
     clone.traverse((o) => {
       if (o.name && /^(index|middle|ring|pinky)_0[123]_r$/.test(o.name)) curlFingers.push(o);
@@ -1314,7 +1554,7 @@
       swing, rollPhase: 0, recoilX: 0, recoilZ: 0, recoilVX: 0, recoilVZ: 0,
       archetype, primaryColor: color, scale, baseWeaponReach: reach, weaponReach: reach,
       groundShadow: shadow,
-      mixer, actions, _clipName: idleName, skinned: true, hitPulse: 0, clipMap, curlFingers,
+      mixer, actions, _clipName: idleName, skinned: true, hitPulse: 0, clipMap, curlFingers, posture,
       hitZones: {
         head: { name: 'cabeza', y: 1.7 * scale, radius: 0.16 * scale },
         torso: { name: 'torso', y: 1.15 * scale, radius: 0.22 * scale },
@@ -1397,6 +1637,9 @@
     if (rig.curlFingers && rig.attackAnim < 0.02 && !dying) {
       const curl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.65);
       for (let i = 0; i < rig.curlFingers.length; i++) rig.curlFingers[i].quaternion.multiply(curl);
+    }
+    if (rig.posture && !dying) {
+      for (let i = 0; i < rig.posture.length; i++) rig.posture[i].bone.quaternion.multiply(rig.posture[i].q);
     }
   }
 
