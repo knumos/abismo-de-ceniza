@@ -45,11 +45,28 @@
   }
 
   function heroPaperDollSvg(state) {
-    const cls = state.heroClass;
-    if (window.Abismo.Art && cls) {
-      return window.Abismo.Art.renderCardArt('hero', state.beastForm ? 'bestia_ceniza' : cls.id);
+    if (!state || !window.Abismo.Art) return '';
+    const isOvAvatar = state.mode === 'overlord' && state.overlordPhase === 'avatar' && state.overlordType;
+    const heroId = isOvAvatar
+      ? state.overlordType.id
+      : (state.beastForm ? 'bestia_ceniza' : (state.heroClass ? state.heroClass.id : 'cenizero'));
+    if (window.Abismo.Art.renderPaperDollSvg) {
+      return window.Abismo.Art.renderPaperDollSvg({
+        heroId,
+        equipment: state.equipment || {},
+        status: state.status || {}
+      });
     }
-    return '';
+    return state.heroClass ? window.Abismo.Art.renderCardArt('hero', heroId) : '';
+  }
+
+  function rarityClass(item) {
+    if (!item || !item.rarity) return '';
+    const r = String(item.rarity).toLowerCase();
+    if (r.includes('legend')) return 'rarity-legendary';
+    if (r.includes('pic') || r.includes('epic')) return 'rarity-epic';
+    if (r.includes('rar')) return 'rarity-rare';
+    return 'rarity-common';
   }
   let selectedOverlordIdx = 0;
   let selectedAvatarIdx = 0;
@@ -262,11 +279,12 @@
 
   function refreshDoll() {
     const cls = G.heroClass;
+    const isOvAvatar = G.mode === 'overlord' && G.overlordPhase === 'avatar' && G.overlordType;
     const diceN = Cfg.diceCountForLevel(G.level || 1);
     const classEl = document.getElementById('doll-class');
-    if (classEl) classEl.textContent = cls ? cls.name : 'Sin clase';
+    if (classEl) classEl.textContent = isOvAvatar ? (G.overlordType.avatarName || G.overlordType.name) : (cls ? cls.name : 'Sin clase');
     const roleEl = document.getElementById('doll-role');
-    if (roleEl) roleEl.textContent = cls ? cls.role : '';
+    if (roleEl) roleEl.textContent = isOvAvatar ? 'Avatar del Overlord' : (cls ? cls.role : '');
     const stats = document.getElementById('doll-stats');
     if (stats) {
       const dmg = Cmb.totalHeroDmg(G);
@@ -285,16 +303,31 @@
     }
     const heroSvg = document.getElementById('doll-hero-svg');
     if (heroSvg) heroSvg.innerHTML = heroPaperDollSvg(G);
+    const emptyGlyphs = { relic: '✦', weapon: '⚔', amulet: '◈', armor: '🛡' };
+    const emptyLabels = { relic: 'Reliquia', weapon: 'Arma base', amulet: 'Amuleto', armor: 'Coraza base' };
     document.querySelectorAll('#doll-figure .doll-slot').forEach((el) => {
-      const it = G.equipment && G.equipment[el.dataset.slot];
-      el.innerHTML = (it ? gearSvg(it) : '') + `<span>${it ? it.name : 'Vacío'}</span>`;
+      const slotKey = el.dataset.slot;
+      const it = G.equipment && G.equipment[slotKey];
+      el.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary', 'is-equipped');
+      if (it) {
+        el.classList.add('is-equipped');
+        const rc = rarityClass(it);
+        if (rc) el.classList.add(rc);
+        el.innerHTML = `${gearSvg(it)}<span>${it.name}</span>`;
+        el.title = `${it.name} — ${formatItemStats(it)}`;
+      } else {
+        el.innerHTML = `<span class="doll-slot-empty">${emptyGlyphs[slotKey] || '·'}</span><span>${emptyLabels[slotKey] || 'Vacío'}</span>`;
+        el.title = emptyLabels[slotKey] || 'Vacío';
+      }
     });
     const slots = document.getElementById('doll-slots');
     if (!slots) return;
     const labels = { weapon: 'Arma', armor: 'Coraza', relic: 'Reliquia', amulet: 'Amuleto' };
     slots.innerHTML = ['weapon', 'armor', 'amulet', 'relic'].map((slot) => {
       const it = G.equipment && G.equipment[slot];
-      return `<div class="gear-chip">${it ? gearSvg(it) : '<span class="gear-svg"></span>'}<div><div class="text-[10px] uppercase text-slate-400">${labels[slot]}</div><div class="font-semibold">${it ? it.name : 'Vacío'}</div></div></div>`;
+      const baseSub = slot === 'weapon' || slot === 'armor' ? 'Equipo inicial de clase' : 'Ranura vacía';
+      const rc = rarityClass(it);
+      return `<div class="gear-chip ${rc}">${it ? gearSvg(it) : `<span class="gear-svg flex items-center justify-center text-slate-500 text-xs">${emptyGlyphs[slot]}</span>`}<div><div class="text-[10px] uppercase text-slate-400">${labels[slot]}</div><div class="font-semibold">${it ? it.name : emptyLabels[slot]}</div><div class="text-[10px] text-slate-400">${it ? formatItemStats(it) : baseSub}</div></div></div>`;
     }).join('');
   }
 
@@ -3242,21 +3275,42 @@
     setSlotEl('slot-amulet', G.equipment.amulet, 'Vacío');
     const pdPanel = document.getElementById('hud-paperdoll');
     if (pdPanel) {
-      pdPanel.classList.toggle('invisible', isOvTactical);
+      pdPanel.classList.remove('invisible');
+      pdPanel.classList.toggle('hidden', isOvTactical);
       const pdCls = document.getElementById('hud-pd-class');
-      if (pdCls) pdCls.textContent = isOvAvatar ? G.overlordType.avatarName : (G.beastForm ? 'Forma de Hollín' : G.heroClass.name);
-      const pdSvg = document.getElementById('hud-doll-svg');
-      if (pdSvg) pdSvg.innerHTML = heroPaperDollSvg(G);
-      setSlotEl('hud-pd-weapon', G.equipment.weapon, 'Base');
-      setSlotEl('hud-pd-armor', G.equipment.armor, 'Base');
-      setSlotEl('hud-pd-amulet', G.equipment.amulet, 'Vacío');
-      setSlotEl('hud-pd-relic', G.equipment.relic, 'Vacío');
+      if (pdCls) pdCls.textContent = isOvAvatar ? (G.overlordType.avatarName || G.overlordType.name) : (G.beastForm ? 'Forma de Hollín' : G.heroClass.name);
       const pdStats = document.getElementById('hud-pd-stats');
       if (pdStats) {
         const dmg = Cmb.totalHeroDmg(G);
         const arm = Cmb.totalHeroArmor(G);
-        const reach = (G.equipment.weapon && G.equipment.weapon.reach) ? G.equipment.weapon.reach.toFixed(1) : ((G.heroClass.range || 2.8).toFixed(1));
-        pdStats.innerHTML = `<span>Atq <strong>${dmg}</strong></span><span>Arm <strong>${arm}</strong></span><span>Alc <strong>${reach}m</strong></span>`;
+        pdStats.innerHTML = `⚔${dmg} · 🛡${arm}`;
+      }
+      const pdSvg = document.getElementById('hud-doll-svg');
+      if (pdSvg) pdSvg.innerHTML = heroPaperDollSvg(G);
+      const eq = G.equipment || {};
+      const setSocket = (id, it, fallbackGlyph, label) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary', 'is-equipped');
+        if (it) {
+          el.classList.add('is-equipped');
+          const rc = rarityClass(it);
+          if (rc) el.classList.add(rc);
+          el.innerHTML = gearSvg(it);
+          el.title = `${label}: ${it.name} (${formatItemStats(it)})`;
+        } else {
+          el.innerHTML = `<span class="pd-empty-glyph">${fallbackGlyph}</span>`;
+          el.title = `${label}: ${id === 'hud-slot-weapon' || id === 'hud-slot-armor' ? 'Equipo base de clase' : 'Vacío'}`;
+        }
+      };
+      setSocket('hud-slot-relic', eq.relic, '✦', 'Reliquia');
+      setSocket('hud-slot-weapon', eq.weapon, '⚔', 'Arma');
+      setSocket('hud-slot-amulet', eq.amulet, '◈', 'Amuleto');
+      setSocket('hud-slot-armor', eq.armor, '🛡', 'Coraza');
+      const pdCap = document.getElementById('hud-pd-caption');
+      if (pdCap) {
+        const eqCount = ['weapon', 'armor', 'amulet', 'relic'].filter((s) => !!eq[s]).length;
+        pdCap.textContent = eqCount > 0 ? `Equipo ${eqCount}/4 · Clic` : 'Equipo base · Clic';
       }
     }
     const formEl = document.getElementById('hud-form');
@@ -3484,40 +3538,35 @@
   // ==================== MAIN LOOP ====================
   let lastTime = 0;
   let elapsedTotal = 0;
-  let _ringProj = null;
-
-  function updateDiegeticRing(cam) {
+  function updateDiegeticRing() {
     const ringEl = document.getElementById('diegetic-ring');
-    if (!ringEl || !cam || !G.running || G.paused || G.hp <= 0 || (G.mode === 'overlord' && G.overlordPhase === 'tactical')) {
-      if (ringEl) ringEl.classList.add('hidden');
-      return;
-    }
-    if (!_ringProj) _ringProj = new THREE.Vector3();
-    _ringProj.set(G.playerPos.x, (G.playerPos.y || 0) + 1.45, G.playerPos.z);
-    _ringProj.project(cam);
-    if (_ringProj.z > 1) {
-      ringEl.classList.add('hidden');
-      return;
-    }
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const sx = (_ringProj.x * 0.5 + 0.5) * w + 38;
-    const sy = (-_ringProj.y * 0.5 + 0.5) * h - 10;
-    ringEl.classList.remove('hidden');
-    ringEl.style.left = `${sx.toFixed(1)}px`;
-    ringEl.style.top = `${sy.toFixed(1)}px`;
+    if (!ringEl) return;
+    const isOvTactical = G.mode === 'overlord' && G.overlordPhase === 'tactical';
+    ringEl.classList.toggle('hidden', isOvTactical);
+    if (isOvTactical) return;
 
-    const hpRatio = Math.max(0, Math.min(1, G.hp / Math.max(1, G.maxHp)));
+    const isOvAvatar = G.mode === 'overlord';
+    const curHp = isOvAvatar ? (G.avatarHp || 0) : (G.hp || 0);
+    const maxHp = Math.max(1, isOvAvatar ? (G.avatarMaxHp || 1) : (G.maxHp || 1));
+    const hpRatio = Math.max(0, Math.min(1, curHp / maxHp));
     const stamRatio = Math.max(0, Math.min(1, 1 - (G.dashCd || 0) / 1.05));
-    const maxArc = 67;
+    const maxArc = 64;
     const hpArc = (hpRatio * maxArc).toFixed(1);
     const stamArc = (stamRatio * maxArc).toFixed(1);
     const hpEl = document.getElementById('ring-hp');
     const stamEl = document.getElementById('ring-stam');
-    if (hpEl) hpEl.setAttribute('stroke-dasharray', `${hpArc} 151`);
+    const iconEl = document.getElementById('ring-center-icon');
+    if (hpEl) {
+      hpEl.setAttribute('stroke-dasharray', `${hpArc} 145`);
+      hpEl.setAttribute('stroke', hpRatio <= 0.25 ? '#f87171' : '#ef4444');
+    }
     if (stamEl) {
-      stamEl.setAttribute('stroke-dasharray', `${stamArc} 151`);
-      stamEl.setAttribute('stroke', stamRatio >= 0.99 ? '#84cc16' : '#ca8a04');
+      stamEl.setAttribute('stroke-dasharray', `${stamArc} 145`);
+      stamEl.setAttribute('stroke', stamRatio >= 0.99 ? '#84cc16' : '#eab308');
+    }
+    if (iconEl) {
+      iconEl.setAttribute('fill', stamRatio >= 0.99 ? '#bef264' : '#facc15');
+      iconEl.setAttribute('opacity', stamRatio >= 0.99 ? '0.95' : '0.68');
     }
   }
 

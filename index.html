@@ -14,85 +14,95 @@
   <canvas id="three-canvas"></canvas>
   <div id="damage-flash"></div>
   <div id="fall-flash"></div>
-  <div id="diegetic-ring" class="pointer-events-none fixed z-10 hidden" style="width:70px;height:70px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 6px rgba(0,0,0,0.88));">
-    <svg viewBox="0 0 64 64" width="70" height="70">
-      <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(12,11,10,0.68)" stroke-width="6.5" stroke-dasharray="67 8.4" transform="rotate(100 32 32)"/>
-      <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(12,11,10,0.68)" stroke-width="6.5" stroke-dasharray="67 8.4" transform="rotate(-80 32 32)"/>
-      <circle id="ring-hp" cx="32" cy="32" r="24" fill="none" stroke="#b91c1c" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="67 151" transform="rotate(100 32 32)"/>
-      <circle id="ring-stam" cx="32" cy="32" r="24" fill="none" stroke="#84cc16" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="67 151" transform="rotate(-80 32 32)"/>
-    </svg>
-  </div>
   <div id="floating-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
 
   <!-- TOP HUD -->
   <div id="hud-top" class="hidden">
-    <!-- Left: Floor & Stats -->
-    <div id="hud-top-left" class="hud-glass rounded-md absolute top-1.5 left-1.5 z-35">
-      <div class="hud-row">
-        <span id="hud-floor-badge" class="hud-badge hud-badge-floor">Piso 1 · Criptas Húmedas</span>
-        <span id="hud-role-badge" class="hud-badge hud-badge-role">El Cenizero</span>
-        <span id="hud-status-tags" class="hud-tags"></span>
-        <button id="btn-hud-details" type="button" class="hud-icon-btn" aria-expanded="false" title="Detalles de la expedición">Detalles</button>
-      </div>
-      <!-- HP & XP/Dark Energy bars -->
-      <div class="hud-bars">
-        <div>
-          <div class="hud-bar-label">
-            <span id="bar1-label" class="text-red-300">Vida</span>
-            <span id="bar1-val" class="text-slate-100">14 / 14</span>
+    <!-- Left Stack: Floor/Vitals + Corner Ring + Miniature Paper-Doll -->
+    <div id="hud-top-left-stack" class="absolute top-1.5 left-1.5 z-35 flex flex-col items-start gap-1.5 pointer-events-none">
+      <div id="hud-top-left" class="hud-glass rounded-md pointer-events-auto">
+        <div class="hud-main-grid">
+          <div id="diegetic-ring" class="hud-corner-ring" title="Vida (mitad roja) · Recarga de Dash (mitad verde/ámbar)">
+            <svg viewBox="0 0 64 64" width="38" height="38">
+              <circle cx="32" cy="32" r="28" fill="rgba(10,9,12,0.72)" stroke="rgba(185,145,54,0.32)" stroke-width="1.5"/>
+              <circle cx="32" cy="32" r="23" fill="none" stroke="rgba(24,22,20,0.9)" stroke-width="5.2" stroke-dasharray="64 8.3" transform="rotate(100 32 32)"/>
+              <circle cx="32" cy="32" r="23" fill="none" stroke="rgba(24,22,20,0.9)" stroke-width="5.2" stroke-dasharray="64 8.3" transform="rotate(-80 32 32)"/>
+              <circle id="ring-hp" cx="32" cy="32" r="23" fill="none" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="64 145" transform="rotate(100 32 32)"/>
+              <circle id="ring-stam" cx="32" cy="32" r="23" fill="none" stroke="#84cc16" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="64 145" transform="rotate(-80 32 32)"/>
+              <path id="ring-center-icon" d="M33.5 22 L27 33 H32 L29.5 42 L37.5 30.5 H32.5 Z" fill="#bef264" opacity="0.85"/>
+            </svg>
           </div>
-          <div class="hud-bar-track">
-            <div id="bar1-fill" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-150" style="width:100%"></div>
+          <div class="min-w-0 flex-1">
+            <div class="hud-row">
+              <span id="hud-floor-badge" class="hud-badge hud-badge-floor">Piso 1 · Criptas Húmedas</span>
+              <span id="hud-role-badge" class="hud-badge hud-badge-role">El Cenizero</span>
+              <span id="hud-status-tags" class="hud-tags"></span>
+              <button id="btn-hud-details" type="button" class="hud-icon-btn" aria-expanded="false" title="Detalles de la expedición">Detalles</button>
+            </div>
+            <!-- HP & XP/Dark Energy bars -->
+            <div class="hud-bars">
+              <div>
+                <div class="hud-bar-label">
+                  <span id="bar1-label" class="text-red-300">Vida</span>
+                  <span id="bar1-val" class="text-slate-100">14 / 14</span>
+                </div>
+                <div class="hud-bar-track">
+                  <div id="bar1-fill" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-150" style="width:100%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="hud-bar-label">
+                  <span id="bar2-label" class="text-amber-300">XP (Nv 1)</span>
+                  <span id="bar2-val" class="text-slate-100">0 / 10</span>
+                </div>
+                <div class="hud-bar-track">
+                  <div id="bar2-fill" class="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all duration-150" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+            <div id="hud-resources" class="hud-vitals">
+              <span>Arm <strong id="res-armor" class="text-sky-300">2</strong></span>
+              <span>Rac <strong id="res-food" class="text-emerald-300">4</strong></span>
+              <span>Oro <strong id="res-gold" class="text-yellow-300">2</strong></span>
+              <span>Dad <strong id="res-dice" class="text-amber-200">1/3</strong></span>
+              <span id="torment-wrap" class="hidden">Peso <strong id="torment-pips" class="text-orange-200">○○○○○○○</strong> <span id="torment-name" class="text-slate-400"></span></span>
+            </div>
           </div>
         </div>
-        <div>
-          <div class="hud-bar-label">
-            <span id="bar2-label" class="text-amber-300">XP (Nv 1)</span>
-            <span id="bar2-val" class="text-slate-100">0 / 10</span>
-          </div>
-          <div class="hud-bar-track">
-            <div id="bar2-fill" class="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all duration-150" style="width:0%"></div>
-          </div>
+        <div id="hud-details" class="hud-details">
+          <span id="hud-diff-badge" class="hud-badge">Abisal · 1J</span>
+          <span id="hud-seed-badge" class="hud-badge">Semilla: ABM-101</span>
+          <span id="input-device-badge" class="hud-badge">Teclado + Ratón</span>
+          <span>Arma: <strong id="slot-weapon" class="text-orange-300">Base</strong></span>
+          <span>Coraza: <strong id="slot-armor" class="text-sky-300">Base</strong></span>
+          <span>Reliquia: <strong id="slot-relic" class="text-amber-300">Vacío</strong></span>
+          <span>Amuleto: <strong id="slot-amulet" class="text-amber-200">Vacío</strong></span>
+          <span>Forma: <strong id="hud-form" class="text-orange-200">—</strong></span>
+          <span>Patrón: <strong id="hud-patron" class="text-amber-100">—</strong></span>
+          <span>Mascota: <strong id="hud-pet" class="text-lime-200">—</strong></span>
+          <span id="res-gear" class="hidden">Ninguno</span>
         </div>
       </div>
-      <div id="hud-resources" class="hud-vitals">
-        <span>Arm <strong id="res-armor" class="text-sky-300">2</strong></span>
-        <span>Rac <strong id="res-food" class="text-emerald-300">4</strong></span>
-        <span>Oro <strong id="res-gold" class="text-yellow-300">2</strong></span>
-        <span>Dad <strong id="res-dice" class="text-amber-200">1/3</strong></span>
-        <span id="torment-wrap" class="hidden">Peso <strong id="torment-pips" class="text-orange-200">○○○○○○○</strong> <span id="torment-name" class="text-slate-400"></span></span>
-      </div>
-      <div id="hud-details" class="hud-details">
-        <span id="hud-diff-badge" class="hud-badge">Abisal · 1J</span>
-        <span id="hud-seed-badge" class="hud-badge">Semilla: ABM-101</span>
-        <span id="input-device-badge" class="hud-badge">Teclado + Ratón</span>
-        <span>Arma: <strong id="slot-weapon" class="text-orange-300">Base</strong></span>
-        <span>Coraza: <strong id="slot-armor" class="text-sky-300">Base</strong></span>
-        <span>Reliquia: <strong id="slot-relic" class="text-amber-300">Vacío</strong></span>
-        <span>Amuleto: <strong id="slot-amulet" class="text-amber-200">Vacío</strong></span>
-        <span>Forma: <strong id="hud-form" class="text-orange-200">—</strong></span>
-        <span>Patrón: <strong id="hud-patron" class="text-amber-100">—</strong></span>
-        <span>Mascota: <strong id="hud-pet" class="text-lime-200">—</strong></span>
-        <span id="res-gear" class="hidden">Ninguno</span>
-      </div>
-    </div>
 
-    <!-- Live Desktop Paper-Doll Card (click opens detailed Cuerpo modal) -->
-    <div id="hud-paperdoll" class="flex-col gap-1 absolute left-1.5 z-30 cursor-pointer hud-glass rounded-md" title="Equipo actual y estadísticas (clic para ampliar)">
-      <div class="flex items-center justify-between border-b border-amber-500/25 pb-1">
-        <span id="hud-pd-class" class="font-display text-[11px] font-bold text-amber-200 truncate">El Cenizero</span>
-        <span class="text-[9px] uppercase tracking-wider text-slate-400">Equipo</span>
-      </div>
-      <div class="grid grid-cols-[54px_1fr] gap-2 items-center">
-        <div id="hud-doll-svg" class="w-[54px] h-[74px] rounded bg-slate-950/85 border border-amber-500/30 flex items-center justify-center overflow-hidden"></div>
-        <div class="flex flex-col gap-0.5 text-[10px] leading-tight min-w-0">
-          <div class="truncate text-slate-300">⚔ <span id="hud-pd-weapon" class="font-semibold text-orange-300">Base</span></div>
-          <div class="truncate text-slate-300">🛡 <span id="hud-pd-armor" class="font-semibold text-sky-300">Base</span></div>
-          <div class="truncate text-slate-300">◈ <span id="hud-pd-amulet" class="font-semibold text-amber-200">Vacío</span></div>
-          <div class="truncate text-slate-300">✦ <span id="hud-pd-relic" class="font-semibold text-purple-300">Vacío</span></div>
+      <!-- Compact Miniature Paper-Doll Equipment HUD (click opens detailed Cuerpo y equipo modal) -->
+      <div id="hud-paperdoll" class="hud-paperdoll-card hud-glass rounded-md cursor-pointer pointer-events-auto" title="Equipo del personaje (clic para abrir Cuerpo y equipo)">
+        <div class="flex items-center justify-between gap-1 border-b border-amber-500/20 pb-0.5">
+          <span id="hud-pd-class" class="font-display text-[10px] font-bold text-amber-200 truncate">El Cenizero</span>
+          <span id="hud-pd-stats" class="text-[9px] text-slate-300 shrink-0 font-semibold"></span>
         </div>
+        <div class="pd-stage">
+          <div class="pd-col">
+            <div id="hud-slot-relic" class="pd-socket pd-socket-l" data-slot="relic" title="Reliquia: Vacío"></div>
+            <div id="hud-slot-weapon" class="pd-socket pd-socket-l" data-slot="weapon" title="Arma: Base"></div>
+          </div>
+          <div id="hud-doll-svg" class="pd-figure-box"></div>
+          <div class="pd-col">
+            <div id="hud-slot-amulet" class="pd-socket pd-socket-r" data-slot="amulet" title="Amuleto: Vacío"></div>
+            <div id="hud-slot-armor" class="pd-socket pd-socket-r" data-slot="armor" title="Coraza: Base"></div>
+          </div>
+        </div>
+        <div id="hud-pd-caption" class="text-[8.5px] text-slate-400 text-center truncate leading-none pt-0.5 border-t border-slate-800/80">Equipo base · Clic detalle</div>
       </div>
-      <div id="hud-pd-stats" class="text-[10px] text-slate-300 flex flex-wrap justify-between gap-x-2 border-t border-slate-800/90 pt-1"></div>
     </div>
 
     <!-- Right: Minimap + Quick Utility -->
@@ -407,18 +417,22 @@
   </div>
 
   <div id="doll-modal" class="modal-layer hidden absolute inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/85 backdrop-blur-sm">
-    <div class="glass-panel rounded-xl w-full max-w-md p-4">
+    <div class="glass-panel rounded-xl w-full max-w-lg p-4">
       <div class="modal-head flex items-center justify-between gap-2 border-b border-slate-700 pb-2 mb-3">
         <h2 class="font-display text-lg font-bold text-amber-200">Cuerpo y equipo</h2>
         <button id="btn-close-doll" type="button" class="btn-dark text-xs px-2.5 py-1 rounded">Cerrar</button>
       </div>
-      <div id="doll-body" class="grid grid-cols-[88px_1fr] gap-3 items-start">
-        <div id="doll-figure" class="doll-figure" aria-hidden="true">
-          <div id="doll-hero-svg" class="w-full h-24 rounded-lg bg-slate-950/90 border border-amber-500/35 flex items-center justify-center p-1"></div>
-          <div class="doll-slot" data-slot="relic">Reliquia</div>
-          <div class="doll-slot" data-slot="armor">Coraza</div>
-          <div class="doll-slot" data-slot="amulet">Amuleto</div>
-          <div class="doll-slot" data-slot="weapon">Arma</div>
+      <div id="doll-body" class="grid grid-cols-1 sm:grid-cols-[232px_1fr] gap-3 items-center">
+        <div id="doll-figure" class="doll-anatomy-stage rounded-lg bg-slate-950/85 border border-amber-500/35 p-2" aria-hidden="true">
+          <div class="flex flex-col justify-between gap-2">
+            <div class="doll-slot" data-slot="relic">Reliquia</div>
+            <div class="doll-slot" data-slot="weapon">Arma</div>
+          </div>
+          <div id="doll-hero-svg" class="w-[100px] h-[136px] mx-auto flex items-center justify-center"></div>
+          <div class="flex flex-col justify-between gap-2">
+            <div class="doll-slot" data-slot="amulet">Amuleto</div>
+            <div class="doll-slot" data-slot="armor">Coraza</div>
+          </div>
         </div>
         <div>
           <p id="doll-class" class="text-sm font-bold text-white"></p>
@@ -426,7 +440,7 @@
           <ul id="doll-stats" class="text-xs text-slate-200 space-y-1"></ul>
         </div>
       </div>
-      <div id="doll-slots" class="mt-3 space-y-2"></div>
+      <div id="doll-slots" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
     </div>
   </div>
 

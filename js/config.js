@@ -436,12 +436,12 @@
   const BOSS_POOL = [
     { id: 'alcaide', name: 'El Alcaide de Hollín', color: 0x94a3b8, accent: 0xf97316, model: 'boss1', mechanic: 'slam', tierHp: [46, 72, 104, 150], tierDmg: [4, 5, 6, 8] },
     { id: 'madre_telas', name: 'La Madre de Telas', color: 0x6d28d9, accent: 0xe9d5ff, model: 'boss_spider', mechanic: 'summon', tierHp: [40, 64, 96, 138], tierDmg: [3, 4, 5, 7] },
-    { id: 'coloso_partes', name: 'El Coloso en Pedazos', color: 0xb45309, accent: 0xfde68a, model: 'boss1', mechanic: 'parts', parts: 3, tierHp: [54, 84, 120, 170], tierDmg: [4, 5, 7, 8] },
+    { id: 'coloso_partes', name: 'El Coloso en Pedazos', color: 0xb45309, accent: 0xfde68a, model: 'boss_coloso', mechanic: 'parts', parts: 3, tierHp: [54, 84, 120, 170], tierDmg: [4, 5, 7, 8] },
     { id: 'voz_fosa', name: 'La Voz de la Fosa', color: 0x0f766e, accent: 0x5eead4, model: 'boss3', mechanic: 'curse', tierHp: [42, 66, 98, 140], tierDmg: [3, 5, 6, 7] },
     { id: 'horno', name: 'El Horno Andante', color: 0xea580c, accent: 0xfef08a, model: 'boss4', mechanic: 'denial', tierHp: [48, 76, 110, 156], tierDmg: [4, 5, 6, 8] },
-    { id: 'enjambre_rey', name: 'El Rey del Enjambre', color: 0xc026d3, accent: 0xf5d0fe, model: 'boss_spider', mechanic: 'swarm', tierHp: [36, 58, 88, 128], tierDmg: [3, 4, 5, 6] },
-    { id: 'duelo_sombra', name: 'El Duelo de Sombra', color: 0x1e293b, accent: 0x38bdf8, model: 'boss3', mechanic: 'duel', tierHp: [44, 70, 102, 146], tierDmg: [4, 5, 6, 8] },
-    { id: 'tumba_abierta', name: 'La Tumba que Camina', color: 0xe2e8f0, accent: 0xa855f7, model: 'boss2', mechanic: 'charge', tierHp: [50, 78, 112, 160], tierDmg: [4, 5, 7, 8] }
+    { id: 'enjambre_rey', name: 'El Rey del Enjambre', color: 0xc026d3, accent: 0xf5d0fe, model: 'boss_enjambre_rey', mechanic: 'swarm', tierHp: [36, 58, 88, 128], tierDmg: [3, 4, 5, 6] },
+    { id: 'duelo_sombra', name: 'El Duelo de Sombra', color: 0x1e293b, accent: 0x38bdf8, model: 'boss_duelo_sombra', mechanic: 'duel', tierHp: [44, 70, 102, 146], tierDmg: [4, 5, 6, 8] },
+    { id: 'tumba_abierta', name: 'La Tumba que Camina', color: 0xe2e8f0, accent: 0xa855f7, model: 'boss_tumba', mechanic: 'charge', tierHp: [50, 78, 112, 160], tierDmg: [4, 5, 7, 8] }
   ];
 
   const OVERLORDS = [
