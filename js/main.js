@@ -867,13 +867,14 @@
     Gfx.getWorldGroup().add(rig.root);
     const pos = G.playerPos.clone().add(new THREE.Vector3(-1.4, 0, 1.2));
     rig.root.position.copy(pos);
-    G.companion = { rig, classId: ally.id, name: ally.name, pos, rotY: 0, cd: 0.6, comboFlip: false };
+    G.companion = { rig, classId: ally.id, name: ally.name, pos, moveVel: new THREE.Vector3(0, 0, 0), rotY: 0, cd: 0.6, comboFlip: false };
     logMsg(`Compañero de grupo: ${ally.name}. Su oficio abre los sellos de esa clase.`);
   }
 
   function updateCompanion(dt) {
     const c = G.companion;
     if (!c || !c.rig) return;
+    if (!c.moveVel) c.moveVel = new THREE.Vector3(0, 0, 0);
 
     let nearest = null;
     let best = 4.2;
@@ -889,18 +890,24 @@
       : new THREE.Vector3(G.playerPos.x - 1.35, 0, G.playerPos.z + 1.15);
     const step = goal.sub(c.pos);
     step.y = 0;
-    let moveSpd = 0;
-    if (step.length() > 0.24) {
-      const want = Math.min(step.length(), 4.8 * dt);
-      moveSpd = want / Math.max(0.001, dt);
-      step.setLength(want);
-      const next = c.pos.clone().add(step);
-      const res = Phys.resolveWalkablePosition(G, c.pos, next, 0.4, false);
-      c.pos.x = res.x;
-      c.pos.z = res.z;
+    const distToGoal = step.length();
+    let targetVx = 0;
+    let targetVz = 0;
+    if (distToGoal > 0.24) {
+      const wantSpd = Math.min(4.8, distToGoal * 3.8);
+      targetVx = (step.x / distToGoal) * wantSpd;
+      targetVz = (step.z / distToGoal) * wantSpd;
     }
+    const blend = 1 - Math.exp(-12 * Math.max(0.001, dt));
+    c.moveVel.x += (targetVx - c.moveVel.x) * blend;
+    c.moveVel.z += (targetVz - c.moveVel.z) * blend;
+    const next = new THREE.Vector3(c.pos.x + c.moveVel.x * dt, 0, c.pos.z + c.moveVel.z * dt);
+    const res = Phys.resolveWalkablePosition(G, c.pos, next, 0.4, false);
+    c.pos.x = res.x;
+    c.pos.z = res.z;
+    const moveSpd = Math.hypot(c.moveVel.x, c.moveVel.z);
 
-    const lookVec = nearest ? nearest.pos.clone().sub(c.pos) : (moveSpd > 0.3 ? step : G.playerPos.clone().sub(c.pos));
+    const lookVec = nearest ? nearest.pos.clone().sub(c.pos) : (moveSpd > 0.3 ? c.moveVel.clone() : G.playerPos.clone().sub(c.pos));
     lookVec.y = 0;
     if (lookVec.lengthSq() > 0.01) {
       const targetYaw = Math.atan2(lookVec.x, lookVec.z);
@@ -908,7 +915,12 @@
     }
     c.rig.root.position.set(c.pos.x, 0, c.pos.z);
     c.rig.root.rotation.y = c.rotY || 0;
-    Gfx.updateEntityAnimation(c.rig, moveSpd, dt, { comboFlip: !!c.comboFlip });
+    Gfx.updateEntityAnimation(c.rig, moveSpd, dt, {
+      velX: c.moveVel.x,
+      velZ: c.moveVel.z,
+      rotY: c.rotY || 0,
+      comboFlip: !!c.comboFlip
+    });
 
     c.cd -= dt;
     if (c.cd > 0) return;
@@ -1637,11 +1649,29 @@
       G.avatarHp = Math.max(0, G.avatarHp - dealt);
       Aud.SFX.fleshHit();
       Gfx.triggerHitFlash(G.playerRig, 0.14);
-      Gfx.triggerImpactRecoil(G.playerRig, hitDir || new THREE.Vector3(0, 0, 1), G.playerRotY, 1.0);
-      Gfx.spawnBloodSpray(G.playerPos, hitDir, 8);
+      const hDir = hitDir || new THREE.Vector3(0, 0, 1);
+      Gfx.triggerImpactRecoil(G.playerRig, hDir, G.playerRotY, 1.0, {
+        blockedOrArmored: true,
+        blunt: !!(opts && opts.blunt),
+        sweepSide: (opts && opts.sweepSide) || 0
+      });
+      if (kind === 'combat' && Gfx.spawnImpactCollisionVFX) {
+        Gfx.spawnImpactCollisionVFX({
+          pos: (opts && opts.contactPt) || new THREE.Vector3(G.playerPos.x, (G.hopHeight || 0) + 1.0, G.playerPos.z),
+          dir: hDir,
+          sweepDir: (opts && opts.sweepDir) || hDir,
+          material: 'metal',
+          weaponKind: (opts && opts.weaponKind) || 'slash',
+          isBlocked: true,
+          color: 0xfca5a5,
+          scale: 1.1
+        });
+      } else {
+        Gfx.spawnBloodSpray(G.playerPos, hitDir, 8);
+        if (Gfx.spawnHitSpark) Gfx.spawnHitSpark(G.playerPos, 0xfca5a5);
+      }
       Gfx.triggerDamageFlash(0.8);
       Cmb.addShake(G, 0.28);
-      if (Gfx.spawnHitSpark) Gfx.spawnHitSpark(G.playerPos, 0xfca5a5);
       showFloatText(G.playerPos, `-${dealt}`, '#f87171');
       updateHUD();
       if (G.avatarHp <= 0) {
@@ -1680,8 +1710,27 @@
     Aud.SFX.fleshHit();
     if (armorVal > 0) Aud.SFX.armorClang();
     Gfx.triggerHitFlash(G.playerRig, 0.14);
-    Gfx.triggerImpactRecoil(G.playerRig, hitDir || new THREE.Vector3(0, 0, 1), G.playerRotY, 1.0);
-    Gfx.spawnBloodSpray(G.playerPos, hitDir, 9);
+    const hDir = hitDir || new THREE.Vector3(0, 0, 1);
+    const isArmoredHero = armorVal > 0 || (G.heroClass && (G.heroClass.id === 'centinela' || G.heroClass.id === 'cenizero'));
+    Gfx.triggerImpactRecoil(G.playerRig, hDir, G.playerRotY, 1.0, {
+      blockedOrArmored: kind === 'combat' && isArmoredHero,
+      blunt: !!(opts && opts.blunt),
+      sweepSide: (opts && opts.sweepSide) || 0
+    });
+    if (kind === 'combat' && Gfx.spawnImpactCollisionVFX) {
+      Gfx.spawnImpactCollisionVFX({
+        pos: (opts && opts.contactPt) || new THREE.Vector3(G.playerPos.x, (G.hopHeight || 0) + 1.0, G.playerPos.z),
+        dir: hDir,
+        sweepDir: (opts && opts.sweepDir) || hDir,
+        material: isArmoredHero ? 'metal' : 'flesh',
+        weaponKind: (opts && opts.weaponKind) || 'slash',
+        isBlocked: armorVal >= 2,
+        color: 0xfca5a5
+      });
+    } else {
+      Gfx.spawnBloodSpray(G.playerPos, hitDir, 9);
+      if (kind === 'combat' && Gfx.spawnHitSpark) Gfx.spawnHitSpark(G.playerPos, 0xfca5a5);
+    }
     if (G.playerRig) {
       const broke = Gfx.updateBattleDamageVisuals(G.playerRig, G.hp / Math.max(1, G.maxHp), G.playerPos);
       if (broke) Aud.SFX.armorBreak();
@@ -1695,7 +1744,6 @@
       setTimeout(() => { df.style.opacity = '0'; }, 140);
     }
 
-    if (kind === 'combat' && Gfx.spawnHitSpark) Gfx.spawnHitSpark(G.playerPos, 0xfca5a5);
     showFloatText(G.playerPos, `-${dmg}`, '#f87171');
     updateHUD();
     if (G.hp <= 0) {
@@ -3714,7 +3762,11 @@
       if (G.playerRig) {
         G.playerRig.root.position.copy(G.playerPos);
         G.playerRig.root.rotation.y = G.playerRotY;
-        Gfx.updateEntityAnimation(G.playerRig, heroSpeed, dt, {});
+        Gfx.updateEntityAnimation(G.playerRig, heroSpeed, dt, {
+          velX: heroSpeed > 0 ? dir.x * heroSpeed : 0,
+          velZ: heroSpeed > 0 ? dir.z * heroSpeed : 0,
+          rotY: G.playerRotY
+        });
       }
       if (G.boss && G.playerPos.distanceTo(G.boss.pos) < 3.5 && Math.random() < dt * 1.4) {
         G.boss.engaged = true;

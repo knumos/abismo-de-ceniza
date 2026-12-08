@@ -817,7 +817,7 @@
       armorStyle: 'bronze_ember_plate', shoulderStyle: 'ember_pauldron', legStyle: 'plate_greave',
       backStyle: 'war_cape', helmStyle: 'corinthian_plume', weaponStyle: 'ember_greatsword',
       posture: { x: 0.04, z: 0, bx: 1.08, by: 1.02, foot: 0, hover: 0 },
-      idlePose: 'shield_guard', swing: 'cleave', reach: 1.48,
+      idlePose: 'shield_guard', animStyle: 'paladin', swing: 'cleave', reach: 1.48,
       clothHex: 0x991b1b, leatherHex: 0x3b2618, metalHex: 0xb07c3c, skinHex: 0x9c765a
     },
     rastreacriptas: {
@@ -825,7 +825,7 @@
       armorStyle: 'rogue_harness', shoulderStyle: 'leather_cap', legStyle: 'leather_boot',
       backStyle: 'twin_scarf', helmStyle: 'assassin_cowl', weaponStyle: 'twin_daggers',
       posture: { x: 0.14, z: 0, bx: 0.88, by: 0.96, foot: 0, hover: 0 },
-      idlePose: 'dual_rogue', swing: 'dagger', reach: 0.95,
+      idlePose: 'dual_rogue', animStyle: 'assassin', swing: 'dagger', reach: 0.95,
       clothHex: 0x162b36, leatherHex: 0x1e242b, metalHex: 0x7aa2b8, skinHex: 0x9b7c65
     },
     tejedor: {
@@ -833,7 +833,7 @@
       armorStyle: 'occult_stole', shoulderStyle: 'robe_sleeve', legStyle: 'robe_hidden',
       backStyle: 'mage_capelet', helmStyle: 'wizard_hat', weaponStyle: 'arcane_staff_tome',
       posture: { x: 0.0, z: 0, bx: 0.88, by: 1.07, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'staff', reach: 1.12,
+      idlePose: 'caster', animStyle: 'loremaster', swing: 'staff', reach: 1.12,
       clothHex: 0x4c2473, leatherHex: 0x241736, metalHex: 0xd4a642, skinHex: 0xa68772
     },
     boticaria: {
@@ -841,7 +841,7 @@
       armorStyle: 'alch_coat', shoulderStyle: 'coat_mantle', legStyle: 'coat_boot',
       backStyle: 'vial_pack', helmStyle: 'plague_hat', weaponStyle: 'flask_lantern',
       posture: { x: 0.04, z: 0, bx: 0.94, by: 0.98, foot: 0, hover: 0 },
-      idlePose: 'alchemist', swing: 'staff', reach: 1.05,
+      idlePose: 'alchemist', animStyle: 'alchemist', swing: 'throw', reach: 1.05,
       clothHex: 0x20382a, leatherHex: 0x261f1b, metalHex: 0xb58d3d, skinHex: 0x9a7b64
     },
     pielcambiante: {
@@ -849,7 +849,7 @@
       armorStyle: 'druid_bark', shoulderStyle: 'moss_shawl', legStyle: 'leather_boot',
       backStyle: 'moss_mantle', helmStyle: 'antler_cowl', weaponStyle: 'root_staff',
       posture: { x: 0.05, z: 0, bx: 0.95, by: 0.99, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'staff', reach: 1.08,
+      idlePose: 'caster', animStyle: 'loremaster', swing: 'staff', reach: 1.08,
       clothHex: 0x3b5e26, leatherHex: 0x4a3423, metalHex: 0xc29e59, skinHex: 0x99795f
     },
     bestia_ceniza: {
@@ -857,7 +857,7 @@
       armorStyle: 'fur_chest', shoulderStyle: 'fur_ruff', legStyle: 'fur_digitigrade',
       backStyle: 'ember_spines', helmStyle: 'bear_head', weaponStyle: 'bear_claws',
       posture: { x: 0.22, z: 0, bx: 1.30, by: 1.05, foot: -0.32, hover: 0 },
-      idlePose: 'feral', swing: 'beast', reach: 1.02,
+      idlePose: 'feral', animStyle: 'feral_beast', swing: 'beast', reach: 1.02,
       clothHex: 0x4a2c18, leatherHex: 0x6b4428, metalHex: 0x86efac, skinHex: 0x6b4428
     },
     vigia: {
@@ -865,7 +865,7 @@
       armorStyle: 'ranger_coat', shoulderStyle: 'ranger_poncho', legStyle: 'leather_boot',
       backStyle: 'quiver_pack', helmStyle: 'scout_monocle', weaponStyle: 'longbow',
       posture: { x: 0.04, z: 0, bx: 0.92, by: 1.01, foot: 0, hover: 0 },
-      idlePose: 'archer', swing: 'bow', reach: 1.05,
+      idlePose: 'archer', animStyle: 'ranger', swing: 'bow', reach: 1.05,
       clothHex: 0x575049, leatherHex: 0x382d24, metalHex: 0xc9a04a, skinHex: 0x96755d
     },
     centinela: {
@@ -873,7 +873,7 @@
       armorStyle: 'bastion_plate', shoulderStyle: 'bastion_pauldron', legStyle: 'plate_greave',
       backStyle: 'bastion_tabard', helmStyle: 'fortress_helm', weaponStyle: 'warhammer_tower',
       posture: { x: 0.0, z: 0, bx: 1.15, by: 1.02, foot: 0, hover: 0 },
-      idlePose: 'shield_guard', swing: 'hammer', reach: 1.18,
+      idlePose: 'shield_guard', animStyle: 'sentinel', swing: 'hammer', reach: 1.18,
       clothHex: 0x92400e, leatherHex: 0x292524, metalHex: 0x6b7785, skinHex: 0x8d6b52
     },
     cantor: {
@@ -881,7 +881,7 @@
       armorStyle: 'bone_ribcage', shoulderStyle: 'ossuary_mantle', legStyle: 'robe_hidden',
       backStyle: 'ossuary_stole', helmStyle: 'bone_shroud', weaponStyle: 'bone_pike_bell',
       posture: { x: 0.02, z: 0, bx: 0.87, by: 1.09, foot: 0, hover: 0 },
-      idlePose: 'ossuary', swing: 'dagger', reach: 1.08,
+      idlePose: 'ossuary', animStyle: 'liturgical', swing: 'thrust', reach: 1.08,
       clothHex: 0x251e2e, leatherHex: 0x1c1724, metalHex: 0xc99c42, skinHex: 0xbcb3a4
     },
     sin_maestro: {
@@ -889,7 +889,7 @@
       armorStyle: 'tattered_apron', shoulderStyle: 'asym_scrap', legStyle: 'leather_boot',
       backStyle: 'rag_scarf', helmStyle: 'bandaged_shackle', weaponStyle: 'scrap_blade',
       posture: { x: 0.10, z: 0, bx: 0.91, by: 0.95, foot: 0, hover: 0 },
-      idlePose: 'ragged', swing: 'dagger', reach: 0.95,
+      idlePose: 'ragged', animStyle: 'executioner', swing: 'dagger', reach: 0.95,
       clothHex: 0x4a433d, leatherHex: 0x332c28, metalHex: 0x6e665f, skinHex: 0x8c6e58
     },
 
@@ -899,7 +899,7 @@
       armorStyle: 'raider_leather', shoulderStyle: 'asym_iron', legStyle: 'leather_boot',
       backStyle: 'stalker_var', helmStyle: 'stalker_var', weaponStyle: 'stalker_var',
       posture: { x: 0.18, z: 0, bx: 0.93, by: 0.96, foot: 0, hover: 0 },
-      idlePose: 'dual_rogue', swing: 'cleave', reach: 1.06,
+      idlePose: 'dual_rogue', animStyle: 'assassin', swing: 'cleave', reach: 1.06,
       clothHex: 0x3d2224, leatherHex: 0x29221d, metalHex: 0x7b828a, skinHex: 0x7a6558
     },
     acolyte: {
@@ -907,7 +907,7 @@
       armorStyle: 'cultist_stole', shoulderStyle: 'robe_sleeve', legStyle: 'robe_hidden',
       backStyle: 'cult_ring', helmStyle: 'cultist_mask', weaponStyle: 'cult_staff',
       posture: { x: 0.04, z: 0, bx: 0.84, by: 1.08, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'staff', reach: 1.05,
+      idlePose: 'caster', animStyle: 'loremaster', swing: 'staff', reach: 1.05,
       clothHex: 0x31194d, leatherHex: 0x1b1426, metalHex: 0xc29b4a, skinHex: 0x82788c
     },
     brute: {
@@ -915,7 +915,7 @@
       armorStyle: 'butcher_plate', shoulderStyle: 'spiked_pauldron', legStyle: 'plate_greave',
       backStyle: 'chain_plate', helmStyle: 'executioner_hood', weaponStyle: 'butcher_cleaver',
       posture: { x: 0.22, z: 0, bx: 1.28, by: 0.96, foot: 0, hover: 0 },
-      idlePose: 'brute', swing: 'hammer', reach: 1.40,
+      idlePose: 'brute', animStyle: 'troll_hulk', swing: 'hammer', reach: 1.40,
       clothHex: 0x3a1c17, leatherHex: 0x291d19, metalHex: 0x5c636b, skinHex: 0x6f5b52
     },
     pyre: {
@@ -923,7 +923,7 @@
       armorStyle: 'charred_wraps', shoulderStyle: 'ember_wraps', legStyle: 'leather_boot',
       backStyle: 'brazier_bomb', helmStyle: 'cinder_crown', weaponStyle: 'fire_brands',
       posture: { x: 0.34, z: 0, bx: 0.94, by: 0.90, foot: 0, hover: 0 },
-      idlePose: 'pyre', swing: 'beast', reach: 1.02,
+      idlePose: 'pyre', animStyle: 'ghoul_undead', swing: 'beast', reach: 1.02,
       clothHex: 0x291a14, leatherHex: 0x1f1410, metalHex: 0xf97316, skinHex: 0x452b21
     },
     zombie: {
@@ -931,7 +931,7 @@
       armorStyle: 'corpse_ribs', shoulderStyle: 'bare_corpse', legStyle: 'bare_corpse',
       backStyle: 'spine_nodes', helmStyle: 'broken_jaw', weaponStyle: 'grave_shard',
       posture: { x: 0.24, z: 0.14, bx: 0.94, by: 0.92, foot: 0, hover: 0 },
-      idlePose: 'zombie', swing: 'cleave', reach: 1.0,
+      idlePose: 'zombie', animStyle: 'ghoul_undead', swing: 'cleave', reach: 1.0,
       clothHex: 0x363b2d, leatherHex: 0x2d3025, metalHex: 0x737d75, skinHex: 0x5c6947
     },
     vampire: {
@@ -939,7 +939,7 @@
       armorStyle: 'velvet_coat', shoulderStyle: 'vamp_lapel', legStyle: 'coat_boot',
       backStyle: 'swallowtail_cape', helmStyle: 'vamp_fangs', weaponStyle: 'blood_rapier',
       posture: { x: -0.04, z: 0, bx: 0.86, by: 1.15, foot: 0, hover: 0 },
-      idlePose: 'duelist', swing: 'cleave', reach: 1.25,
+      idlePose: 'duelist', animStyle: 'noble_lord', swing: 'thrust', reach: 1.25,
       clothHex: 0x7f1d1d, leatherHex: 0x19151c, metalHex: 0xd4a359, skinHex: 0xcbc2c9
     },
     werewolf: {
@@ -947,7 +947,7 @@
       armorStyle: 'fur_chest', shoulderStyle: 'fur_ruff', legStyle: 'fur_digitigrade',
       backStyle: 'wolf_mane_tail', helmStyle: 'wolf_snout', weaponStyle: 'wolf_claws',
       posture: { x: 0.36, z: 0, bx: 1.18, by: 1.02, foot: -0.78, hover: 0 },
-      idlePose: 'feral', swing: 'beast', reach: 0.96,
+      idlePose: 'feral', animStyle: 'feral_beast', swing: 'beast', reach: 0.96,
       clothHex: 0x2e2824, leatherHex: 0x453e38, metalHex: 0xe2e8f0, skinHex: 0x453e38
     },
     goblin: {
@@ -955,7 +955,7 @@
       armorStyle: 'patched_vest', shoulderStyle: 'bare_goblin', legStyle: 'goblin_leg',
       backStyle: 'gold_sack', helmStyle: 'goblin_ears', weaponStyle: 'scimitar_dirk',
       posture: { x: 0.28, z: 0, bx: 0.96, by: 0.80, foot: 0, hover: 0 },
-      idlePose: 'dual_rogue', swing: 'dagger', reach: 0.92,
+      idlePose: 'dual_rogue', animStyle: 'assassin', swing: 'dagger', reach: 0.92,
       clothHex: 0x6b3a16, leatherHex: 0x45321e, metalHex: 0xa89f8d, skinHex: 0x4b7832
     },
     ghost: {
@@ -963,7 +963,7 @@
       armorStyle: 'spectral_shroud', shoulderStyle: 'robe_sleeve', legStyle: 'ghost_tail',
       backStyle: 'soul_ring', helmStyle: 'wraith_cowl', weaponStyle: 'spectral_scythe',
       posture: { x: 0.06, z: 0, bx: 0.86, by: 1.06, foot: 0, hover: 0.22 },
-      idlePose: 'floating', swing: 'cleave', reach: 1.38,
+      idlePose: 'floating', animStyle: 'spectral_hover', swing: 'cleave', reach: 1.38,
       clothHex: 0x38bdf8, leatherHex: 0x163847, metalHex: 0xbae6fd, skinHex: 0x99d5e8
     },
 
@@ -973,7 +973,7 @@
       armorStyle: 'warden_plate', shoulderStyle: 'chained_pauldron', legStyle: 'plate_greave',
       backStyle: 'war_cape', helmStyle: 'cage_helm', weaponStyle: 'brazier_maul',
       posture: { x: 0.06, z: 0, bx: 1.18, by: 1.03, foot: 0, hover: 0 },
-      idlePose: 'shield_guard', swing: 'hammer', reach: 1.42,
+      idlePose: 'shield_guard', animStyle: 'sentinel', swing: 'hammer', reach: 1.42,
       clothHex: 0x333740, leatherHex: 0x221f1c, metalHex: 0x7c8794, skinHex: 0x70655e
     },
     boss_spider: {
@@ -981,7 +981,7 @@
       armorStyle: 'chitin_corset', shoulderStyle: 'chitin_ridge', legStyle: 'robe_hidden',
       backStyle: 'spider_abdomen', helmStyle: 'spider_crown', weaponStyle: 'silk_scythe',
       posture: { x: 0.05, z: 0, bx: 1.04, by: 1.06, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'cleave', reach: 1.4,
+      idlePose: 'caster', animStyle: 'noble_lord', swing: 'cleave', reach: 1.4,
       clothHex: 0x3b185f, leatherHex: 0x1b1224, metalHex: 0xc084fc, skinHex: 0x756682
     },
     boss_coloso: {
@@ -989,7 +989,7 @@
       armorStyle: 'cracked_colossus', shoulderStyle: 'floating_blocks', legStyle: 'plate_greave',
       backStyle: 'colossus_shards', helmStyle: 'colossus_helm', weaponStyle: 'pillar_maul',
       posture: { x: 0.04, z: 0, bx: 1.30, by: 1.04, foot: 0, hover: 0 },
-      idlePose: 'shield_guard', swing: 'hammer', reach: 1.46,
+      idlePose: 'shield_guard', animStyle: 'sentinel', swing: 'hammer', reach: 1.46,
       clothHex: 0x78350f, leatherHex: 0x2b231d, metalHex: 0xb45309, skinHex: 0x5c534c
     },
     boss3: {
@@ -997,7 +997,7 @@
       armorStyle: 'oracle_stole', shoulderStyle: 'robe_sleeve', legStyle: 'robe_hidden',
       backStyle: 'oracle_halo', helmStyle: 'oracle_miter', weaponStyle: 'void_scythe',
       posture: { x: 0.0, z: 0, bx: 0.88, by: 1.18, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'cleave', reach: 1.4,
+      idlePose: 'caster', animStyle: 'spectral_hover', swing: 'cleave', reach: 1.4,
       clothHex: 0x115e59, leatherHex: 0x132a2c, metalHex: 0x5eead4, skinHex: 0xd6d3c9
     },
     boss4: {
@@ -1005,7 +1005,7 @@
       armorStyle: 'furnace_grate', shoulderStyle: 'ember_pauldron', legStyle: 'plate_greave',
       backStyle: 'furnace_wings', helmStyle: 'horned_furnace', weaponStyle: 'ember_greatsword',
       posture: { x: 0.08, z: 0, bx: 1.24, by: 1.06, foot: 0, hover: 0 },
-      idlePose: 'brute', swing: 'cleave', reach: 1.48,
+      idlePose: 'brute', animStyle: 'troll_hulk', swing: 'cleave', reach: 1.48,
       clothHex: 0x451a12, leatherHex: 0x261512, metalHex: 0x9a3412, skinHex: 0x3b1f1a
     },
     boss_enjambre_rey: {
@@ -1013,7 +1013,7 @@
       armorStyle: 'chitin_corset', shoulderStyle: 'chitin_ridge', legStyle: 'plate_greave',
       backStyle: 'hive_wings', helmStyle: 'hive_crown', weaponStyle: 'mantis_scythes',
       posture: { x: 0.14, z: 0, bx: 1.06, by: 1.06, foot: 0, hover: 0 },
-      idlePose: 'feral', swing: 'beast', reach: 1.42,
+      idlePose: 'feral', animStyle: 'feral_beast', swing: 'beast', reach: 1.42,
       clothHex: 0x701a75, leatherHex: 0x27122b, metalHex: 0xe879f9, skinHex: 0x3d1e42
     },
     boss_duelo_sombra: {
@@ -1021,7 +1021,7 @@
       armorStyle: 'duel_shadow_plate', shoulderStyle: 'asym_blade_pauldron', legStyle: 'leather_boot',
       backStyle: 'twin_scarf', helmStyle: 'shadow_visor_helm', weaponStyle: 'twin_shadow_sabers',
       posture: { x: 0.06, z: 0, bx: 0.90, by: 1.15, foot: 0, hover: 0 },
-      idlePose: 'dual_rogue', swing: 'dagger', reach: 1.38,
+      idlePose: 'dual_rogue', animStyle: 'assassin', swing: 'dagger', reach: 1.38,
       clothHex: 0x0f172a, leatherHex: 0x1e293b, metalHex: 0x38bdf8, skinHex: 0x334155
     },
     boss_tumba: {
@@ -1029,7 +1029,7 @@
       armorStyle: 'tomb_chains', shoulderStyle: 'bastion_pauldron', legStyle: 'plate_greave',
       backStyle: 'sarcophagus_back', helmStyle: 'tomb_skull_crown', weaponStyle: 'grave_halberd_slab',
       posture: { x: 0.14, z: 0, bx: 1.22, by: 1.08, foot: 0, hover: 0 },
-      idlePose: 'shield_guard', swing: 'hammer', reach: 1.44,
+      idlePose: 'shield_guard', animStyle: 'sentinel', swing: 'hammer', reach: 1.44,
       clothHex: 0x3b2f45, leatherHex: 0x27232c, metalHex: 0x94a3b8, skinHex: 0xd6cfc4
     },
     boss2: {
@@ -1037,7 +1037,7 @@
       armorStyle: 'druid_bark', shoulderStyle: 'moss_shawl', legStyle: 'robe_hidden',
       backStyle: 'moss_mantle', helmStyle: 'spore_cap', weaponStyle: 'void_scythe',
       posture: { x: 0.05, z: 0, bx: 1.02, by: 1.05, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'cleave', reach: 1.4,
+      idlePose: 'caster', animStyle: 'loremaster', swing: 'cleave', reach: 1.4,
       clothHex: 0x365314, leatherHex: 0x293618, metalHex: 0x4ade80, skinHex: 0x5c6e46
     },
     boss_champion: {
@@ -1045,7 +1045,7 @@
       armorStyle: 'bronze_ember_plate', shoulderStyle: 'spiked_pauldron', legStyle: 'plate_greave',
       backStyle: 'war_cape', helmStyle: 'horned_champion', weaponStyle: 'champion_scythe_shield',
       posture: { x: 0.05, z: 0, bx: 1.18, by: 1.06, foot: 0, hover: 0 },
-      idlePose: 'shield_guard', swing: 'hammer', reach: 1.42,
+      idlePose: 'shield_guard', animStyle: 'paladin', swing: 'hammer', reach: 1.42,
       clothHex: 0x7f1d1d, leatherHex: 0x291515, metalHex: 0xd97706, skinHex: 0x573b35
     },
 
@@ -1055,7 +1055,7 @@
       armorStyle: 'occult_stole', shoulderStyle: 'vamp_lapel', legStyle: 'robe_hidden',
       backStyle: 'swallowtail_cape', helmStyle: 'noble_skull_crown', weaponStyle: 'greed_scythe_scales',
       posture: { x: 0.0, z: 0, bx: 0.94, by: 1.12, foot: 0, hover: 0 },
-      idlePose: 'caster', swing: 'cleave', reach: 1.4,
+      idlePose: 'caster', animStyle: 'noble_lord', swing: 'cleave', reach: 1.4,
       clothHex: 0x7d1920, leatherHex: 0x241d21, metalHex: 0xc99c42, skinHex: 0xe2dcd0
     },
     tor_sed: {
@@ -1063,7 +1063,7 @@
       armorStyle: 'cultist_stole', shoulderStyle: 'robe_sleeve', legStyle: 'robe_hidden',
       backStyle: 'eye_cloak', helmStyle: 'thirst_horns', weaponStyle: 'blood_claws',
       posture: { x: 0.12, z: 0, bx: 0.90, by: 1.08, foot: 0, hover: 0 },
-      idlePose: 'floating', swing: 'beast', reach: 1.25,
+      idlePose: 'floating', animStyle: 'spectral_hover', swing: 'beast', reach: 1.25,
       clothHex: 0x1e2b47, leatherHex: 0x151c2e, metalHex: 0xf43f5e, skinHex: 0x3b4254
     },
     tor_techo: {
@@ -1071,7 +1071,7 @@
       armorStyle: 'cultist_stole', shoulderStyle: 'ossuary_mantle', legStyle: 'robe_hidden',
       backStyle: 'ossuary_stole', helmStyle: 'twin_masks', weaponStyle: 'nightmare_claws',
       posture: { x: 0.06, z: 0.06, bx: 0.88, by: 1.10, foot: 0, hover: 0 },
-      idlePose: 'floating', swing: 'dagger', reach: 1.25,
+      idlePose: 'floating', animStyle: 'spectral_hover', swing: 'dagger', reach: 1.25,
       clothHex: 0x3f273d, leatherHex: 0x241724, metalHex: 0x38bdf8, skinHex: 0xe6dfd3
     },
     tor_tos: {
@@ -1079,7 +1079,7 @@
       armorStyle: 'blight_belly', shoulderStyle: 'bare_corpse', legStyle: 'bare_corpse',
       backStyle: 'spine_nodes', helmStyle: 'blight_hood', weaponStyle: 'plague_cleaver',
       posture: { x: 0.18, z: 0, bx: 1.32, by: 0.98, foot: 0, hover: 0 },
-      idlePose: 'brute', swing: 'hammer', reach: 1.4,
+      idlePose: 'brute', animStyle: 'troll_hulk', swing: 'hammer', reach: 1.4,
       clothHex: 0x455436, leatherHex: 0x2f3825, metalHex: 0xa3e635, skinHex: 0x526140
     },
 
@@ -1089,7 +1089,7 @@
       armorStyle: 'cracked_colossus', shoulderStyle: 'floating_blocks', legStyle: 'plate_greave',
       backStyle: 'colossus_shards', helmStyle: 'monolith_helm', weaponStyle: 'ember_greatsword',
       posture: { x: 0.04, z: 0, bx: 1.26, by: 1.05, foot: 0, hover: 0 },
-      idlePose: 'hammer', swing: 'hammer', reach: 1.48,
+      idlePose: 'hammer', animStyle: 'sentinel', swing: 'hammer', reach: 1.48,
       clothHex: 0x78350f, leatherHex: 0x2e2724, metalHex: 0xd97706, skinHex: 0x6b7280
     },
     tejedora: {
@@ -1097,7 +1097,7 @@
       armorStyle: 'occult_stole', shoulderStyle: 'robe_sleeve', legStyle: 'robe_hidden',
       backStyle: 'oracle_halo', helmStyle: 'weaver_crown', weaponStyle: 'twin_daggers',
       posture: { x: 0.0, z: 0, bx: 0.88, by: 1.14, foot: 0, hover: 0 },
-      idlePose: 'dual_rogue', swing: 'fan', reach: 1.15,
+      idlePose: 'dual_rogue', animStyle: 'spectral_hover', swing: 'fan', reach: 1.15,
       clothHex: 0x581c87, leatherHex: 0x24123b, metalHex: 0xe9d5ff, skinHex: 0x4b296b
     }
   };
@@ -1259,8 +1259,10 @@
         woundGroup, breakableArmor, armorBroken: false, floatingParts,
         materialsForFlash: flashMats, hitFlashTimer: 0, walkPhase: Math.random() * 6,
         attackAnim: 0, attackDur: 0.34, skillAnim: 0, dying: 0, swing: 'beast',
-        idlePose: 'feral', hoverBase: 0,
+        idlePose: 'feral', animStyle: 'arachnid', hoverBase: 0,
         rollPhase: 0, recoilX: 0, recoilZ: 0, recoilVX: 0, recoilVZ: 0,
+        recoilY: 0, recoilVY: 0, flinchTimer: 0, shieldBraceTimer: 0, impactSquash: 0,
+        prevRotY: null, turnRate: 0, hasBaseShield: false,
         archetype, primaryColor: color, scale,
         baseWeaponReach: 1.35 * scale, weaponReach: 1.35 * scale,
         groundShadow: swarmShadow
@@ -2572,6 +2574,7 @@
       dying: 0,
       swing: prof.swing || 'cleave',
       idlePose: prof.idlePose || 'default',
+      animStyle: prof.animStyle || 'paladin',
       robeLegScale: legStyle === 'robe_hidden' ? 0.38 : 1.0,
       hoverBase: (post.hover || 0) * scale,
       rollPhase: 0,
@@ -2579,6 +2582,14 @@
       recoilZ: 0,
       recoilVX: 0,
       recoilVZ: 0,
+      recoilY: 0,
+      recoilVY: 0,
+      flinchTimer: 0,
+      shieldBraceTimer: 0,
+      impactSquash: 0,
+      prevRotY: null,
+      turnRate: 0,
+      hasBaseShield: (archetype === 'cenizero' || wStyle === 'warhammer_tower' || wStyle === 'warden_halberd_shield'),
       archetype,
       primaryColor: color,
       scale,
@@ -2882,21 +2893,125 @@
     return false;
   }
 
-  function triggerImpactRecoil(rig, worldKnockDir, rotY, strength = 1.0) {
+  function triggerImpactRecoil(rig, worldKnockDir, rotY, strength = 1.0, opts = null) {
     if (!rig || !worldKnockDir) return;
-    // Transform world knockback direction into entity local space
-    const c = Math.cos(-rotY);
-    const s = Math.sin(-rotY);
-    const lx = worldKnockDir.x * c - worldKnockDir.z * s;
-    const lz = worldKnockDir.x * s + worldKnockDir.z * c;
-    rig.recoilVX = (rig.recoilVX || 0) + lz * strength * 7.5;
-    rig.recoilVZ = (rig.recoilVZ || 0) - lx * strength * 7.5;
+    // Transform world knockback direction into entity local space (local +Z = facing)
+    const r = rotY || 0;
+    const sinY = Math.sin(r);
+    const cosY = Math.cos(r);
+    const localVz = worldKnockDir.x * sinY + worldKnockDir.z * cosY;
+    const localVx = worldKnockDir.x * cosY - worldKnockDir.z * sinY;
+    rig.recoilVX = (rig.recoilVX || 0) + localVz * strength * 8.2;
+    rig.recoilVZ = (rig.recoilVZ || 0) - localVx * strength * 8.2;
+    const sweepSide = (opts && opts.sweepSide) || 0;
+    rig.recoilVY = (rig.recoilVY || 0) + (sweepSide * 5.2 - localVx * 3.4) * strength;
+    rig.flinchTimer = Math.max(rig.flinchTimer || 0, Math.min(0.28, 0.14 * strength));
+    if (opts && opts.blockedOrArmored) {
+      rig.shieldBraceTimer = Math.max(rig.shieldBraceTimer || 0, 0.28);
+    }
+    if (opts && opts.blunt) {
+      rig.impactSquash = Math.min(1.0, (rig.impactSquash || 0) + 0.65 * Math.min(1.5, strength));
+    }
   }
 
   function triggerHitFlash(rig, duration) {
     if (!rig) return;
     rig.hitFlashTimer = Math.max(rig.hitFlashTimer || 0, duration || 0.12);
   }
+
+  const ANIM_STYLE_PROFILES = {
+    paladin: {
+      // Paladin / Squire / Bandit: shield angled protective front-left, sword low & angled outward right
+      rx: -0.16, ry: 0.36, rz: 0.32, wp: 0.34,
+      lx: -0.52, ly: 0.38, lz: -0.20, opZ: 0,
+      spreadZ: 0.085, crouchKnee: 0.12, pelvisDrop: 0.015,
+      bobMul: 0.9, gaitMul: 0.96, hipSwayMul: 1.0, rSwingMul: 0.68, lSwingMul: 0.22
+    },
+    sentinel: {
+      // Sentinel / City Guard / King's Remains: tower shield square front-left, polearm/warhammer upright on right
+      rx: -0.54, ry: 0.12, rz: 0.22, wp: -0.42,
+      lx: -0.58, ly: 0.46, lz: -0.12, opZ: 0,
+      spreadZ: 0.11, crouchKnee: 0.14, pelvisDrop: 0.02,
+      bobMul: 0.75, gaitMul: 0.86, hipSwayMul: 0.85, rSwingMul: 0.42, lSwingMul: 0.14, heavyStep: true
+    },
+    assassin: {
+      // Assassin / Criminal: wide low crouched predator, twin daggers flared low & wide outward
+      rx: 0.14, ry: 0.34, rz: 0.46, wp: 0.10,
+      lx: 0.08, ly: -0.34, lz: -0.46, opZ: 0,
+      spreadZ: 0.15, crouchKnee: 0.24, pelvisDrop: 0.055,
+      bobMul: 0.46, gaitMul: 1.15, hipSwayMul: 0.9, rSwingMul: 0.75, lSwingMul: 0.75, strafeBankMul: 1.3
+    },
+    alchemist: {
+      // Plague Doctor / Witch / Alchemist: glowing green flask (right hand) held high, lantern (left hand) extended swinging
+      rx: -0.92, ry: 0.14, rz: 0.26, wp: -0.12,
+      lx: -0.46, ly: -0.10, lz: -0.22, opZ: 0,
+      spreadZ: 0.07, crouchKnee: 0.10, pelvisDrop: 0.01,
+      bobMul: 0.75, gaitMul: 0.98, hipSwayMul: 0.95, rSwingMul: 0.18, lSwingMul: 0.52, pendulumOffhand: true, vialSwirl: true
+    },
+    loremaster: {
+      // Lore Master / Arcanist / Wizard / Necromancer: tall vertical staff on right, open grimoire/focus cradled front-left
+      rx: -0.54, ry: 0.14, rz: 0.24, wp: 0.06,
+      lx: -0.84, ly: 0.20, lz: -0.22, opZ: 0,
+      spreadZ: 0.06, crouchKnee: 0.08, pelvisDrop: 0.0,
+      bobMul: 0.65, gaitMul: 0.92, hipSwayMul: 0.8, rSwingMul: 0.45, lSwingMul: 0.20
+    },
+    liturgical: {
+      // Cultist (censer) / Inquisitor / Priestess: upright bone pike on right, swinging ritual bell/censer on left
+      rx: -0.52, ry: 0.10, rz: 0.18, wp: -0.34,
+      lx: -0.66, ly: -0.14, lz: -0.24, opZ: 0,
+      spreadZ: 0.06, crouchKnee: 0.08, pelvisDrop: 0.0,
+      bobMul: 0.62, gaitMul: 0.90, hipSwayMul: 0.78, rSwingMul: 0.38, lSwingMul: 0.28, pendulumOffhand: true
+    },
+    ranger: {
+      // Ranger / Skeleton Archer: 3/4 bladed scout stance, bow canted across chest, arrow hand ready
+      rx: -0.48, ry: -0.18, rz: 0.26, wp: 0.08,
+      lx: -0.72, ly: 0.28, lz: -0.28, opZ: 0.38,
+      spreadZ: 0.12, crouchKnee: 0.16, pelvisDrop: 0.03,
+      bobMul: 0.72, gaitMul: 1.05, hipSwayMul: 0.9, rSwingMul: 0.58, lSwingMul: 0.28, torsoYawBias: 0.22
+    },
+    executioner: {
+      // The Executioner: gritty wide-planted brawler, low-slung blade on right, buckler guard left
+      rx: -0.12, ry: 0.22, rz: 0.28, wp: 0.28,
+      lx: -0.38, ly: 0.16, lz: -0.22, opZ: 0,
+      spreadZ: 0.11, crouchKnee: 0.15, pelvisDrop: 0.025,
+      bobMul: 0.95, gaitMul: 0.96, hipSwayMul: 1.35, rSwingMul: 0.75, lSwingMul: 0.55
+    },
+    feral_beast: {
+      // Bear (Druid) & Dire Wolf: wide roaring beast idle + bounding 4-limbed predator gallop when charging forward
+      rx: -0.46, ry: 0.20, rz: 0.44, wp: 0.0,
+      lx: -0.46, ly: -0.20, lz: -0.44, opZ: 0,
+      spreadZ: 0.15, crouchKnee: 0.24, pelvisDrop: 0.045,
+      bobMul: 1.15, gaitMul: 1.08, hipSwayMul: 1.15, rSwingMul: 0.95, lSwingMul: 0.95, feralGallop: true
+    },
+    troll_hulk: {
+      // The Troll / Liege of Pestilence / Barbarian / Orc Berserker: bow-legged wide arms, heavy side-to-side lumber
+      rx: -0.22, ry: 0.18, rz: 0.38, wp: 0.24,
+      lx: -0.28, ly: -0.14, lz: -0.36, opZ: 0,
+      spreadZ: 0.16, crouchKnee: 0.20, pelvisDrop: 0.04,
+      bobMul: 1.25, gaitMul: 0.82, hipSwayMul: 1.85, rSwingMul: 0.82, lSwingMul: 0.78, heavyStep: true
+    },
+    ghoul_undead: {
+      // The Ghoul: crooked neck, splayed dangling claws, uneven asymmetric limping shamble
+      rx: -0.58, ry: 0.16, rz: 0.34, wp: 0.12,
+      lx: -0.46, ly: -0.16, lz: -0.36, opZ: 0,
+      spreadZ: 0.11, crouchKnee: 0.20, pelvisDrop: 0.04,
+      bobMul: 1.1, gaitMul: 0.92, hipSwayMul: 1.55, rSwingMul: 0.55, lSwingMul: 0.65, headTiltZ: 0.18, limpGait: true
+    },
+    spectral_hover: {
+      // The Lich's Remains / The Avatar / Lady of Nightmares: levitating glide, wide symmetrical outspread arms
+      rx: -0.36, ry: 0.28, rz: 0.48, wp: -0.18,
+      lx: -0.36, ly: -0.28, lz: -0.48, opZ: 0,
+      spreadZ: 0.06, crouchKnee: 0.18, pelvisDrop: 0.0,
+      bobMul: 0.35, gaitMul: 0.85, hipSwayMul: 0.6, rSwingMul: 0.22, lSwingMul: 0.22, levitate: true, hoverMin: 0.16
+    },
+    noble_lord: {
+      // Lord of Greed / Spider Queen / Vampire: tall aristocratic menace, open theatrical clawed/rapier presentation
+      rx: -0.32, ry: 0.26, rz: 0.38, wp: 0.16,
+      lx: -0.32, ly: -0.26, lz: -0.38, opZ: 0,
+      spreadZ: 0.09, crouchKnee: 0.10, pelvisDrop: 0.0,
+      bobMul: 0.58, gaitMul: 0.96, hipSwayMul: 0.85, rSwingMul: 0.58, lSwingMul: 0.48
+    }
+  };
 
   function updateEntityAnimation(rig, speedMag, dt, state) {
     if (!rig) return;
@@ -2907,12 +3022,7 @@
       rig.groundShadow.scale.set(s, s, 1);
       rig.groundShadow.material.opacity = 0.16 + 0.26 * s;
     }
-    const isMoving = speedMag > 0.28;
-    const stepLen = isMoving ? Math.min(1.02, 0.48 + speedMag * 0.09) : 0.2;
-    const legAmp = isMoving ? Math.min(0.78, Math.asin(Math.min(0.9, stepLen / 1.68))) : 0.045;
-    const gait = isMoving ? Math.min(16, Math.max(4.4, (speedMag * Math.PI) / Math.max(0.4, stepLen))) : 1.15;
-    if (isMoving) rig.walkPhase += dt * gait;
-    else rig.walkPhase += dt * gait;
+
     function easeTo(cur, target, rate) {
       return cur + (target - cur) * (1 - Math.exp(-rate * Math.max(0.001, dt)));
     }
@@ -2921,13 +3031,49 @@
       obj.rotation[axis] = easeTo(obj.rotation[axis], target, rate);
     }
 
-    // Spring-damper physical recoil update
-    const kSpring = 140;
+    const style = ANIM_STYLE_PROFILES[rig.animStyle] || ANIM_STYLE_PROFILES.paladin;
+
+    const rotY = (state && state.rotY !== undefined) ? state.rotY : (rig.root ? rig.root.rotation.y : 0);
+    if (rig.prevRotY === null || rig.prevRotY === undefined) rig.prevRotY = rotY;
+    let rotDiff = ((rotY - rig.prevRotY + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+    rig.prevRotY = rotY;
+    rig.turnRate = easeTo(rig.turnRate || 0, rotDiff / Math.max(0.004, dt), 12);
+
+    const hasVel = !!(state && (state.velX !== undefined || state.velZ !== undefined));
+    const sinY = Math.sin(rotY);
+    const cosY = Math.cos(rotY);
+    const localVz = hasVel ? ((state.velX || 0) * sinY + (state.velZ || 0) * cosY) : speedMag;
+    const localVx = hasVel ? ((state.velX || 0) * cosY - (state.velZ || 0) * sinY) : 0;
+
+    const isMoving = speedMag > 0.24;
+    const fwdNorm = isMoving ? Math.max(-1, Math.min(1, localVz / Math.max(0.001, speedMag))) : 0;
+    const strafeNorm = isMoving ? Math.max(-1, Math.min(1, localVx / Math.max(0.001, speedMag))) : 0;
+    const backBlend = isMoving ? Math.max(0, -fwdNorm) : 0;
+    const knockSpeed = (state && state.knockSpeed) || 0;
+
+    const stepLen = isMoving ? Math.min(1.02, 0.48 + speedMag * 0.09) * (1 - 0.16 * backBlend) : 0.2;
+    const legAmp = isMoving ? Math.min(0.78, Math.asin(Math.min(0.9, stepLen / 1.68))) * (1 - 0.14 * backBlend) : 0.045;
+    const baseGait = isMoving ? Math.min(17.5, Math.max(4.4, (speedMag * Math.PI) / Math.max(0.36, stepLen))) : 1.15;
+    const gait = baseGait * (isMoving ? (style.gaitMul || 1.0) : 1.0);
+    const phaseDir = (isMoving && fwdNorm < -0.18) ? -1 : 1;
+    const gaitMul = isMoving ? (1 + backBlend * 0.14) : 1;
+    const limpMod = (style.limpGait && isMoving) ? (1 + 0.38 * Math.sin(rig.walkPhase)) : 1.0;
+    rig.walkPhase += dt * gait * phaseDir * gaitMul * limpMod;
+
+    // Spring-damper physical recoil update (pitch X, roll Z, yaw Y)
+    const kSpring = 135;
     const kDamp = 14;
-    rig.recoilVX += (-kSpring * rig.recoilX - kDamp * rig.recoilVX) * dt;
-    rig.recoilVZ += (-kSpring * rig.recoilZ - kDamp * rig.recoilVZ) * dt;
-    rig.recoilX = Math.max(-0.55, Math.min(0.55, rig.recoilX + rig.recoilVX * dt));
-    rig.recoilZ = Math.max(-0.55, Math.min(0.55, rig.recoilZ + rig.recoilVZ * dt));
+    rig.recoilVX += (-kSpring * (rig.recoilX || 0) - kDamp * (rig.recoilVX || 0)) * dt;
+    rig.recoilVZ += (-kSpring * (rig.recoilZ || 0) - kDamp * (rig.recoilVZ || 0)) * dt;
+    rig.recoilVY = (rig.recoilVY || 0) + (-kSpring * (rig.recoilY || 0) - kDamp * (rig.recoilVY || 0)) * dt;
+    rig.recoilX = Math.max(-0.55, Math.min(0.55, (rig.recoilX || 0) + rig.recoilVX * dt));
+    rig.recoilZ = Math.max(-0.55, Math.min(0.55, (rig.recoilZ || 0) + rig.recoilVZ * dt));
+    rig.recoilY = Math.max(-0.5, Math.min(0.5, (rig.recoilY || 0) + rig.recoilVY * dt));
+
+    rig.flinchTimer = Math.max(0, (rig.flinchTimer || 0) - dt);
+    rig.shieldBraceTimer = Math.max(0, (rig.shieldBraceTimer || 0) - dt);
+    rig.impactSquash = Math.max(0, (rig.impactSquash || 0) - dt * 5.8);
 
     // Hit flash update
     if (rig.hitFlashTimer > 0) {
@@ -2970,59 +3116,127 @@
         rig.bodyPivot.rotation.x = p * 0.85;
         rig.bodyPivot.position.y = -0.18 * p;
       } else {
-        rig.bodyPivot.position.y = (isMoving ? Math.abs(s) * 0.09 : Math.sin(rig.walkPhase) * 0.03) + lunge * 0.12;
+        const idlePulse = isMoving ? 1.0 : (1 + Math.sin(rig.walkPhase * 1.8) * 0.025);
+        rig.bodyPivot.scale.set(idlePulse, idlePulse, idlePulse);
+        rig.bodyPivot.position.y = (isMoving ? Math.abs(s) * 0.09 : Math.sin(rig.walkPhase) * 0.03) + lunge * 0.12 - rig.impactSquash * 0.06;
         rig.bodyPivot.position.z = lunge * 0.32;
-        rig.bodyPivot.rotation.x = rig.recoilX * 0.6 + lunge * 0.25;
-        rig.bodyPivot.rotation.z = rig.recoilZ * 0.6;
+        rig.bodyPivot.rotation.x = easeTo(rig.bodyPivot.rotation.x, (isMoving ? fwdNorm * 0.18 : 0) + rig.recoilX * 0.6 + lunge * 0.25, 10);
+        rig.bodyPivot.rotation.z = easeTo(rig.bodyPivot.rotation.z, (isMoving ? -strafeNorm * 0.16 : 0) + rig.recoilZ * 0.6, 10);
+        rig.bodyPivot.rotation.y = easeTo(rig.bodyPivot.rotation.y, (rig.recoilY || 0) * 0.5 - (isMoving ? strafeNorm * 0.18 : 0), 10);
       }
-      rig.leftLeg.rotation.z = isMoving ? s * 0.28 : 0;
-      rig.rightLeg.rotation.z = isMoving ? -s * 0.28 : 0;
+      const rowY = isMoving ? s * (0.26 + Math.abs(strafeNorm) * 0.08) : Math.sin(rig.walkPhase * 0.8) * 0.04;
+      const liftL = isMoving ? -Math.max(0, -c * phaseDir) * 0.26 : 0;
+      const liftR = isMoving ? Math.max(0, c * phaseDir) * 0.26 : 0;
+      if (rig.leftLeg) {
+        rig.leftLeg.rotation.y = rowY;
+        rig.leftLeg.rotation.z = liftL;
+      }
+      if (rig.rightLeg) {
+        rig.rightLeg.rotation.y = rowY;
+        rig.rightLeg.rotation.z = liftR;
+      }
       return;
     }
 
-    // Walk / Idle / Airborne / Forward Dodge-Roll 2-joint leg & flowing cape motion
+    // Walk / Idle / Airborne / Directional Dodge-Roll / Reference Style Gaits
     const air = !!(state && state.airborne);
     const isDash = !!(state && state.dashing);
     const landSq = (state && state.landSquash) ? Math.max(0, Math.min(1, state.landSquash)) : 0;
-    const poseRate = (rig.attackAnim > 0 || (state && state.windupProgress > 0)) ? 14 : (isMoving ? 8 : 4.5);
+    const isSwinging = rig.attackAnim > 0 || (state && state.windupProgress > 0);
+    const poseRate = isSwinging ? 14 : (isMoving ? 9.5 : 5);
     const kneeSoft = (v) => {
       const x = Math.max(0, v);
       return x * x * (3 - 2 * x);
     };
 
+    const speedRatio = Math.min(1.15, speedMag / 5.2);
+    const gallopBlend = (style.feralGallop && isMoving && fwdNorm > 0.15)
+      ? Math.min(1, (fwdNorm - 0.15) / 0.65) * speedRatio
+      : 0;
+
+    const hasDashVec = !!(state && (state.dashDirX !== undefined || state.dashDirZ !== undefined));
+    const dashLX = isDash ? (hasDashVec ? ((state.dashDirX || 0) * cosY - (state.dashDirZ || 0) * sinY) : strafeNorm) : 0;
+    const dashLZ = isDash ? (hasDashVec ? ((state.dashDirX || 0) * sinY + (state.dashDirZ || 0) * cosY) : (fwdNorm || 1)) : 1;
+
+    const baseSpread = (style.spreadZ || 0.06) + (isMoving ? backBlend * 0.06 : 0) + Math.min(0.08, knockSpeed * 0.015);
+
     if (isDash && !rig.dying) {
       rig.rollPhase = (rig.rollPhase || 0) + dt * 9.5;
       easeRot(rig.leftLeg, 'x', -1.05, 12);
       easeRot(rig.rightLeg, 'x', -0.95, 12);
+      easeRot(rig.leftLeg, 'z', 0, 12);
+      easeRot(rig.rightLeg, 'z', 0, 12);
       easeRot(rig.leftKnee, 'x', 1.45, 12);
       easeRot(rig.rightKnee, 'x', 1.45, 12);
+    } else if (air) {
+      rig.rollPhase = 0;
+      easeRot(rig.leftLeg, 'x', -0.48 + backBlend * 0.25, 8);
+      easeRot(rig.rightLeg, 'x', 0.22 + backBlend * 0.25, 8);
+      easeRot(rig.leftLeg, 'z', -baseSpread * 0.5 - strafeNorm * 0.12, 8);
+      easeRot(rig.rightLeg, 'z', baseSpread * 0.5 - strafeNorm * 0.12, 8);
+      easeRot(rig.leftKnee, 'x', 0.72, 8);
+      easeRot(rig.rightKnee, 'x', 0.38, 8);
+    } else if (style.levitate) {
+      rig.rollPhase = 0;
+      const legBase = rig.robeLegScale || 1.0;
+      const trailX = isMoving ? (fwdNorm * 0.26) : 0;
+      const floatWave = Math.sin(rig.walkPhase * 0.9) * 0.06;
+      easeRot(rig.leftLeg, 'x', (trailX + floatWave) * legBase, 6);
+      easeRot(rig.rightLeg, 'x', (trailX - floatWave + 0.06) * legBase, 6);
+      easeRot(rig.leftLeg, 'z', -baseSpread - strafeNorm * 0.16, 6);
+      easeRot(rig.rightLeg, 'z', baseSpread - strafeNorm * 0.16, 6);
+      easeRot(rig.leftKnee, 'x', (style.crouchKnee || 0.22) + Math.max(0, fwdNorm) * 0.16, 6);
+      easeRot(rig.rightKnee, 'x', (style.crouchKnee || 0.22) + 0.12 + Math.max(0, fwdNorm) * 0.14, 6);
+    } else if (style.feralGallop && isMoving && fwdNorm > 0.18) {
+      rig.rollPhase = 0;
+      const gallopL = Math.sin(rig.walkPhase) * legAmp * 1.15;
+      const gallopR = Math.sin(rig.walkPhase - 0.55) * legAmp * 1.15;
+      easeRot(rig.leftLeg, 'x', gallopL, poseRate);
+      easeRot(rig.rightLeg, 'x', gallopR, poseRate);
+      easeRot(rig.leftLeg, 'z', -baseSpread, poseRate);
+      easeRot(rig.rightLeg, 'z', baseSpread, poseRate);
+      easeRot(rig.leftKnee, 'x', 0.26 + kneeSoft(Math.max(0, -c)) * 0.95, poseRate);
+      easeRot(rig.rightKnee, 'x', 0.26 + kneeSoft(Math.max(0, -Math.cos(rig.walkPhase - 0.55))) * 0.95, poseRate);
     } else {
       rig.rollPhase = 0;
-      if (air) {
-        easeRot(rig.leftLeg, 'x', -0.48, 8);
-        easeRot(rig.rightLeg, 'x', 0.22, 8);
-        easeRot(rig.leftKnee, 'x', 0.72, 8);
-        easeRot(rig.rightKnee, 'x', 0.38, 8);
-      } else {
-        const legScale = rig.robeLegScale || 1.0;
-        easeRot(rig.leftLeg, 'x', s * legAmp * legScale, poseRate);
-        easeRot(rig.rightLeg, 'x', -s * legAmp * legScale, poseRate);
-        const idleKnee = 0.08 + Math.sin(rig.walkPhase * 0.5) * 0.03;
-        easeRot(rig.leftKnee, 'x', isMoving ? (0.15 + kneeSoft((-s + 1) * 0.5) * 1.05) * legScale : idleKnee, poseRate);
-        easeRot(rig.rightKnee, 'x', isMoving ? (0.15 + kneeSoft((s + 1) * 0.5) * 1.05) * legScale : idleKnee, poseRate);
-      }
+      const legBase = rig.robeLegScale || 1.0;
+      const legScale = legBase * (1 - 0.22 * backBlend);
+      const limpL = style.limpGait ? 1.16 : 1.0;
+      const limpR = style.limpGait ? 0.58 : 1.0;
+      const swingL = phaseDir > 0 ? Math.max(0, -c) : Math.max(0, c);
+      const swingR = phaseDir > 0 ? Math.max(0, c) : Math.max(0, -c);
+      const crouchBase = (style.crouchKnee || 0.12) + backBlend * 0.22 + Math.min(0.28, knockSpeed * 0.045);
+
+      easeRot(rig.leftLeg, 'x', (s * legAmp * limpL + backBlend * 0.10) * legScale, poseRate);
+      easeRot(rig.rightLeg, 'x', (-s * legAmp * limpR + backBlend * 0.10) * legScale, poseRate);
+
+      const latStep = isMoving ? strafeNorm * Math.min(0.34, 0.15 + speedMag * 0.035) : 0;
+      const limpSpreadR = style.limpGait ? 0.06 : 0;
+      const lzTarget = isMoving ? Math.min(0.18, -baseSpread + c * latStep * 0.85 - Math.max(0, -strafeNorm) * 0.14) : -baseSpread;
+      const rzTarget = isMoving ? Math.max(-0.18, baseSpread + limpSpreadR + c * latStep * 0.85 + Math.max(0, strafeNorm) * 0.14) : (baseSpread + limpSpreadR);
+      easeRot(rig.leftLeg, 'z', lzTarget, poseRate);
+      easeRot(rig.rightLeg, 'z', rzTarget, poseRate);
+
+      const idleKnee = (style.crouchKnee || 0.08) + Math.sin(rig.walkPhase * 0.5) * 0.03 + Math.min(0.28, knockSpeed * 0.048);
+      easeRot(rig.leftKnee, 'x', isMoving ? (crouchBase + kneeSoft(swingL) * (0.98 - backBlend * 0.18)) * legBase : idleKnee * legBase, poseRate);
+      easeRot(rig.rightKnee, 'x', isMoving ? (crouchBase + kneeSoft(swingR) * (0.98 - backBlend * 0.18)) * legBase : idleKnee * legBase, poseRate);
     }
 
-    // 3-Segment Flowing Crimson Cape Wave (whips violently on slashes, dodge-rolls, & sprints)
+    // 3-Segment Directional Cape Wave (streams behind on sprint, flattens on retreat, whips laterally on strafe & turn)
     if (rig.capePivot) {
       const swingBoost = rig.attackAnim > 0 ? Math.sin(rig.attackAnim * Math.PI) * 0.42 : 0;
       const t = rig.walkPhase * 1.4;
-      const targetCapeX = isDash ? 0.7 : (air ? 0.4 : (isMoving ? 0.22 + Math.abs(s) * 0.08 + swingBoost * 0.45 : 0.06 + Math.sin(t) * 0.025));
-      rig.capePivot.rotation.x += (targetCapeX - rig.capePivot.rotation.x) * Math.min(1, dt * 8);
+      const capeFwdTrail = isMoving
+        ? (fwdNorm >= 0 ? (0.20 + fwdNorm * 0.18 + Math.abs(s) * 0.08) : Math.max(0.01, 0.08 + fwdNorm * 0.06))
+        : (0.06 + Math.sin(t) * 0.025);
+      const targetCapeX = isDash ? (dashLZ < -0.25 ? -0.15 : 0.72) : (air ? 0.4 : (capeFwdTrail + swingBoost * 0.45));
+      const targetCapeZ = isDash ? (-dashLX * 0.28) : (-(isMoving ? strafeNorm * 0.24 : 0) - Math.max(-0.22, Math.min(0.22, (rig.turnRate || 0) * 0.028)));
+      rig.capePivot.rotation.x += (targetCapeX - rig.capePivot.rotation.x) * Math.min(1, dt * 8.5);
+      rig.capePivot.rotation.z += (targetCapeZ - rig.capePivot.rotation.z) * Math.min(1, dt * 8.5);
       if (rig.capeMidPivot) {
         const midX = targetCapeX * 0.62;
         rig.capeMidPivot.rotation.x += (midX - rig.capeMidPivot.rotation.x) * Math.min(1, dt * 8);
-        rig.capeMidPivot.rotation.z += (0 - rig.capeMidPivot.rotation.z) * Math.min(1, dt * 8);
+        rig.capeMidPivot.rotation.z += (targetCapeZ * 0.75 - rig.capeMidPivot.rotation.z) * Math.min(1, dt * 8);
       }
       if (rig.capeLowPivot) {
         const lowX = targetCapeX * 0.4;
@@ -3030,31 +3244,66 @@
       }
     }
 
-    // Body bob, dodge-roll tuck spin, lean, landing squash + impact recoil
-    const hipSway = isMoving ? s * Math.min(0.08, speedMag * 0.012) : Math.sin(rig.walkPhase * 0.45) * 0.025;
+    // Body bob, directional dodge-roll, directional lean, hip twist, landing/impact squash & recoil
+    const hipSway = (isMoving ? s * Math.min(0.075, speedMag * 0.011) : Math.sin(rig.walkPhase * 0.45) * 0.025) * (style.hipSwayMul || 1.0)
+      + (style.limpGait && isMoving ? Math.max(0, s) * 0.09 : 0);
+    let walkTwistY = 0;
+    let torsoYawBias = 0;
     if (isDash && !rig.dying) {
-      rig.bodyPivot.rotation.x = Math.min(Math.PI * 2, rig.rollPhase * 1.18);
+      const rollSpin = Math.min(Math.PI * 2, rig.rollPhase * 1.18);
+      if (Math.abs(dashLX) > 0.68) {
+        rig.bodyPivot.rotation.z = -Math.sign(dashLX) * rollSpin;
+        rig.bodyPivot.rotation.x = 0.16;
+      } else if (dashLZ < -0.25) {
+        rig.bodyPivot.rotation.x = -rollSpin;
+        rig.bodyPivot.rotation.z = 0;
+      } else {
+        rig.bodyPivot.rotation.x = rollSpin;
+        rig.bodyPivot.rotation.z = 0;
+      }
       rig.bodyPivot.position.y = -0.34 + Math.sin(Math.min(Math.PI, rig.rollPhase * 0.55)) * 0.24;
       rig.bodyPivot.scale.set(1.06 * (rig.bulkX || 1), 0.84 * (rig.bulkY || 1), 1.06 * (rig.bulkX || 1));
     } else {
       const breathe = Math.sin(rig.walkPhase * (isMoving ? 2 : 0.85)) * (isMoving ? 0.012 : 0.018);
-      const targetLean = (isMoving ? Math.min(0.14, speedMag * 0.018) : 0) + rig.recoilX + (rig.postureX || 0);
-      easeRot(rig.bodyPivot, 'x', targetLean, 8);
-      easeRot(rig.bodyPivot, 'z', rig.recoilZ + hipSway + (rig.postureZ || 0), 7);
-      rig.bodyPivot.rotation.y = easeTo(rig.bodyPivot.rotation.y, 0, 6);
+      const dirLeanX = isMoving ? (fwdNorm >= 0 ? (fwdNorm * 0.21 * speedRatio + gallopBlend * 0.24) : fwdNorm * 0.19 * speedRatio) : 0;
+      const turnBankZ = Math.max(-0.10, Math.min(0.10, -(rig.turnRate || 0) * 0.016 * (isMoving ? 1 : 0.35)));
+      const dirBankZ = (isMoving ? -strafeNorm * 0.095 * speedRatio * (style.strafeBankMul || 1.0) : 0) + turnBankZ;
+      walkTwistY = (isMoving && !isSwinging) ? (strafeNorm * (fwdNorm >= -0.15 ? 0.34 : -0.24)) : 0;
+      torsoYawBias = !isSwinging ? ((style.torsoYawBias || 0) * (1 - 0.5 * backBlend)) : 0;
+
+      const rawPostX = rig.postureX || 0;
+      const effPostX = rawPostX > 0 ? rawPostX * (1 - 0.78 * backBlend) : rawPostX;
+      const targetLean = dirLeanX + (rig.recoilX || 0) + effPostX;
+      easeRot(rig.bodyPivot, 'x', targetLean, 9);
+      easeRot(rig.bodyPivot, 'z', dirBankZ + (rig.recoilZ || 0) + hipSway + (rig.postureZ || 0), 8);
+      if (!isSwinging) {
+        rig.bodyPivot.rotation.y = easeTo(rig.bodyPivot.rotation.y, walkTwistY + torsoYawBias + (rig.recoilY || 0), 8);
+      }
+
       const bx = rig.bulkX || 1;
       const by = rig.bulkY || 1;
-      rig.bodyPivot.scale.set((1 + landSq * 0.08) * bx, ((1 - landSq * 0.1) + breathe) * by, (1 + landSq * 0.08) * bx);
-      const hover = rig.hoverBase ? (rig.hoverBase + Math.sin(rig.walkPhase * 1.1) * 0.045) : 0;
-      const bob = (isMoving && !air ? Math.abs(Math.sin(rig.walkPhase * 2)) * Math.min(0.045, speedMag * 0.008) : breathe) - landSq * 0.06 + hover;
-      rig.bodyPivot.position.y = easeTo(rig.bodyPivot.position.y, bob, 8);
+      const totSquash = Math.min(1, landSq + (rig.impactSquash || 0) * 0.75);
+      const crouchDrop = backBlend * 0.065 * speedRatio + Math.min(0.05, knockSpeed * 0.008);
+      rig.bodyPivot.scale.set((1 + totSquash * 0.09) * bx, ((1 - totSquash * 0.11) + breathe) * by, (1 + totSquash * 0.09) * bx);
+      const effHoverBase = Math.max(rig.hoverBase || 0, style.hoverMin || 0);
+      const hover = effHoverBase ? (effHoverBase + Math.sin(rig.walkPhase * 1.15) * 0.06) : 0;
+      const rawBob = (style.feralGallop && gallopBlend > 0.1)
+        ? Math.max(0, s) * 0.085 * gallopBlend
+        : (style.heavyStep
+          ? (1 - Math.pow(Math.abs(c), 1.5)) * 0.048
+          : Math.abs(Math.sin(rig.walkPhase * 2)) * Math.min(0.045, speedMag * 0.008));
+      const bob = (isMoving && !air ? rawBob * (style.bobMul || 1.0) : breathe * (style.feralGallop ? 2.0 : 1.0))
+        - totSquash * 0.06 - crouchDrop - (style.pelvisDrop || 0) - gallopBlend * 0.07 + hover;
+      rig.bodyPivot.position.y = easeTo(rig.bodyPivot.position.y, bob, 9);
     }
     if (rig.head && !(rig.dying > 0)) {
-      easeRot(rig.head, 'x', rig.recoilX * 0.55 - (isMoving ? 0.04 : 0), 6);
-      easeRot(rig.head, 'z', -hipSway * 0.6, 6);
+      easeRot(rig.head, 'x', (rig.recoilX || 0) * 0.6 - (isMoving ? fwdNorm * 0.07 : 0) + backBlend * 0.08 - gallopBlend * 0.26, 8);
+      easeRot(rig.head, 'z', (style.headTiltZ || 0) - hipSway * 0.55 - (rig.turnRate || 0) * 0.015, 7);
+      easeRot(rig.head, 'y', -(walkTwistY + torsoYawBias) * 0.90 + (rig.recoilY || 0) * 0.45, 9);
     }
 
-    // Arm swing + multi-phase biomechanical attack / windup override
+    // Arm swing + multi-phase biomechanical attack / windup / shield brace / flinch override
+    let thrustStraighten = false;
     if (state && state.windupProgress > 0) {
       const wp = Math.min(1, state.windupProgress);
       const raise = wp * 1.5;
@@ -3079,12 +3328,12 @@
         rig.bodyPivot.position.y = -0.22 * ease;
         rig.leftLeg.rotation.x = -0.85 * Math.min(1, p * 1.3);
         rig.leftArm.rotation.x = -0.4 * ease;
-      } else if (k === 'staff' || k === 'fan') {
+      } else if (k === 'staff' || k === 'fan' || k === 'throw') {
         rig.bodyPivot.rotation.z = Math.sin(p * Math.PI) * 0.45;
         rig.bodyPivot.rotation.x = ease * 1.1;
         rig.bodyPivot.position.y = -0.4 * ease;
         rig.weaponPivot.rotation.z = ease * 1.1;
-      } else if (k === 'dagger') {
+      } else if (k === 'dagger' || k === 'thrust') {
         rig.bodyPivot.rotation.z = ease * 0.95;
         rig.bodyPivot.rotation.x = ease * 0.45;
         rig.bodyPivot.position.y = -0.28 * ease;
@@ -3110,6 +3359,7 @@
       const p = 1 - rig.attackAnim; // 0 -> 1 through attack cycle
       const flip = (state && state.comboFlip) ? -1 : 1;
       const kind = rig.swing || 'cleave';
+      const twistScale = isMoving ? 0.78 : 1.0;
       rig._useOffhandSwing = (kind === 'dagger' && flip < 0);
 
       // 3-phase curve: windup (0..0.22), strike (0.22..0.66), recover (0.66..1.0)
@@ -3131,30 +3381,55 @@
         rig.leftArm.rotation.y = 0.2;
         rig.rightArm.rotation.x = -1.15 - draw * 0.3;
         rig.rightArm.rotation.y = -0.35 * draw;
-        rig.bodyPivot.rotation.y = 0.32;
+        rig.bodyPivot.rotation.y = 0.32 * twistScale;
       } else if (kind === 'hammer') {
         rig.rightArm.rotation.x = -1.65 + strike * 2.25;
         rig.weaponPivot.rotation.x = Math.max(0, strike) * 0.45;
         rig.leftArm.rotation.x = -0.6 + Math.max(0, strike) * 0.8;
-        easeRot(rig.bodyPivot, 'x', Math.max(0, strike) * 0.22, 12);
-        rig.bodyPivot.rotation.y = flip * (-0.28 + Math.max(0, strike) * 0.56);
+        easeRot(rig.bodyPivot, 'x', Math.max(0, strike) * 0.26, 12);
+        rig.bodyPivot.rotation.y = flip * (-0.28 + Math.max(0, strike) * 0.56) * twistScale;
       } else if (kind === 'staff') {
+        const fwd = Math.max(0, strike);
         rig.rightArm.rotation.x = -0.45 - strike * 1.15;
         rig.rightArm.rotation.z = strike * 0.35;
         rig.weaponPivot.rotation.x = strike * 0.5;
-        rig.bodyPivot.rotation.y = 0.28 * Math.max(0, strike);
+        rig.leftArm.rotation.x = -0.65 - fwd * 0.55;
+        rig.leftArm.rotation.y = 0.15;
+        easeRot(rig.bodyPivot, 'x', fwd * 0.14, 12);
+        rig.bodyPivot.rotation.y = 0.28 * fwd * twistScale;
+      } else if (kind === 'thrust') {
+        const fwd = Math.max(0, strike);
+        thrustStraighten = fwd > 0.25;
+        rig.rightArm.rotation.x = -0.55 - strike * 0.85;
+        rig.rightArm.rotation.y = -0.08 * fwd;
+        rig.rightArm.rotation.z = 0.14;
+        rig.weaponPivot.rotation.x = 0.22 + fwd * 0.36;
+        rig.leftArm.rotation.x = -0.45 + fwd * 0.35;
+        rig.leftArm.rotation.z = -0.28 - fwd * 0.24;
+        easeRot(rig.bodyPivot, 'x', fwd * 0.22, 14);
+        rig.bodyPivot.rotation.y = (0.34 * fwd - 0.14) * twistScale;
+      } else if (kind === 'throw') {
+        const fwd = Math.max(0, strike);
+        rig.rightArm.rotation.x = -1.25 + strike * 0.95;
+        rig.rightArm.rotation.y = 0.22 - fwd * 0.48;
+        rig.leftArm.rotation.x = -0.58 + fwd * 0.25;
+        easeRot(rig.bodyPivot, 'x', fwd * 0.18, 12);
+        rig.bodyPivot.rotation.y = (-0.24 + fwd * 0.52) * twistScale;
       } else if (kind === 'dagger') {
         const fwd = Math.max(0, strike);
         if (flip > 0) {
           rig.rightArm.rotation.x = -0.4 - strike * 1.25;
           rig.rightArm.rotation.y = 0.55 - fwd * 1.35;
-          rig.leftArm.rotation.x = -0.3;
+          rig.leftArm.rotation.x = -0.20 + fwd * 0.55;
+          rig.leftArm.rotation.z = -0.35 - fwd * 0.18;
         } else {
           rig.leftArm.rotation.x = -0.4 - strike * 1.25;
           rig.leftArm.rotation.y = -0.55 + fwd * 1.35;
-          rig.rightArm.rotation.x = -0.3;
+          rig.rightArm.rotation.x = -0.20 + fwd * 0.55;
+          rig.rightArm.rotation.z = 0.35 + fwd * 0.18;
         }
-        rig.bodyPivot.rotation.y = flip * (-0.3 + fwd * 0.72);
+        easeRot(rig.bodyPivot, 'x', fwd * 0.14, 12);
+        rig.bodyPivot.rotation.y = flip * (-0.3 + fwd * 0.72) * twistScale;
       } else if (kind === 'beast') {
         const fwd = Math.max(0, strike);
         rig.rightArm.rotation.x = -0.35 - strike * 1.3;
@@ -3169,63 +3444,83 @@
         rig.rightArm.rotation.x = -0.7;
         rig.leftArm.rotation.x = -0.7;
       } else {
-        // Horizontal cleave alternating forehand & backhand
+        // Horizontal cleave alternating forehand & backhand (sweeps offhand shield clear)
         const fwd = Math.max(0, strike);
         rig.rightArm.rotation.x = -0.75 - Math.abs(strike) * 0.45;
         rig.rightArm.rotation.y = flip * (-0.95 + fwd * 2.05);
         rig.weaponPivot.rotation.x = 0.25 + fwd * 0.45;
-        rig.leftArm.rotation.x = -0.35 + fwd * 0.45;
-        rig.bodyPivot.rotation.y = flip * (-0.42 + fwd * 0.88);
+        rig.leftArm.rotation.x = -0.45 + fwd * 0.25;
+        rig.leftArm.rotation.y = 0.25 - fwd * 0.55;
+        easeRot(rig.bodyPivot, 'x', fwd * 0.14, 12);
+        rig.bodyPivot.rotation.y = flip * (-0.42 + fwd * 0.88) * twistScale;
       }
     } else {
       rig._useOffhandSwing = false;
-      const armAmp = air ? -0.4 : (-s * legAmp * 0.85);
-      const poseMap = {
-        shield_guard: { rx: -0.34, ry: -0.08, rz: 0.22, lx: -0.52, ly: 0.28, lz: -0.18, wp: 0.0 },
-        dual_rogue:   { rx: 0.22,  ry: -0.18, rz: 0.34, lx: -0.28, ly: 0.20, lz: -0.32, wp: 0.0 },
-        caster:       { rx: -0.56, ry: -0.06, rz: 0.18, lx: -0.42, ly: 0.18, lz: -0.18, wp: 0.28 },
-        alchemist:    { rx: -0.36, ry: -0.10, rz: 0.22, lx: -0.60, ly: 0.12, lz: -0.16, wp: 0.0 },
-        archer:       { rx: -0.20, ry: -0.16, rz: 0.20, lx: -0.66, ly: 0.24, lz: -0.20, wp: 0.0 },
-        ossuary:      { rx: -0.46, ry: 0.0,   rz: 0.16, lx: -0.55, ly: 0.12, lz: -0.18, wp: 0.15 },
-        ragged:       { rx: -0.34, ry: 0.06,  rz: 0.20, lx: -0.22, ly: -0.08, lz: -0.18, wp: 0.0 },
-        feral:        { rx: -0.46, ry: -0.22, rz: 0.36, lx: -0.46, ly: 0.22, lz: -0.36, wp: 0.0 },
-        zombie:       { rx: -0.88, ry: 0.04,  rz: 0.12, lx: -0.65, ly: -0.06, lz: -0.22, wp: 0.0 },
-        duelist:      { rx: -0.50, ry: 0.18,  rz: 0.14, lx: -0.30, ly: -0.14, lz: -0.26, wp: 0.10 },
-        brute:        { rx: -0.24, ry: -0.05, rz: 0.28, lx: -0.36, ly: 0.14, lz: -0.26, wp: 0.0 },
-        pyre:         { rx: -0.62, ry: -0.14, rz: 0.36, lx: -0.62, ly: 0.14, lz: -0.36, wp: 0.0 },
-        floating:     { rx: -0.52, ry: -0.10, rz: 0.28, lx: -0.52, ly: 0.10, lz: -0.28, wp: 0.0 },
-        hammer:       { rx: -0.42, ry: -0.10, rz: 0.24, lx: -0.34, ly: 0.12, lz: -0.22, wp: 0.0 },
-        default:      { rx: 0.0,   ry: 0.0,   rz: 0.16, lx: 0.0,   ly: 0.0,  lz: -0.16, wp: 0.0 }
-      };
-      const ps = poseMap[rig.idlePose] || poseMap.default;
-      const moveBlend = isMoving ? 0.55 : 1.0;
-      const swingMul = (rig.idlePose === 'shield_guard' || rig.idlePose === 'archer') ? 0.55 : 0.9;
-      easeRot(rig.rightArm, 'x', ps.rx * moveBlend + armAmp * swingMul, poseRate);
-      easeRot(rig.rightArm, 'y', ps.ry * moveBlend, poseRate);
-      easeRot(rig.rightArm, 'z', (isMoving ? -s * 0.05 : 0) + ps.rz, poseRate);
-      easeRot(rig.weaponPivot, 'x', ps.wp * moveBlend, poseRate);
-      easeRot(rig.weaponPivot, 'z', 0, poseRate);
-      easeRot(rig.leftArm, 'x', ps.lx * moveBlend - armAmp * swingMul, poseRate);
-      easeRot(rig.leftArm, 'y', ps.ly * moveBlend, poseRate);
-      easeRot(rig.leftArm, 'z', (isMoving ? s * 0.05 : 0) + ps.lz, poseRate);
+      const armAmp = air ? -0.4 : (-s * legAmp * 0.85 * (1 - 0.52 * backBlend));
+      const guardLift = -0.26 * backBlend;
+      const flinchKick = rig.flinchTimer > 0 ? (rig.flinchTimer / 0.22) : 0;
+      const flinchLift = -0.22 * flinchKick;
+
+      const pyreShake = rig.archetype === 'pyre' ? Math.sin(rig.walkPhase * 5.5) * 0.06 : 0;
+      const vialOsc = style.vialSwirl ? Math.sin(rig.walkPhase * 1.7) * 0.06 : 0;
+      const pend = style.pendulumOffhand ? Math.sin(rig.walkPhase * (isMoving ? 1.0 : 1.5)) * (isMoving ? 0.24 : 0.14) : 0;
+
+      if (style.feralGallop && gallopBlend > 0.15) {
+        const foreReach = Math.sin(rig.walkPhase + 1.35) * 0.58 * gallopBlend;
+        easeRot(rig.rightArm, 'x', style.rx * (1 - gallopBlend) + (-0.72 + foreReach) * gallopBlend + flinchLift, poseRate);
+        easeRot(rig.leftArm, 'x', style.lx * (1 - gallopBlend) + (-0.72 + foreReach * 0.92) * gallopBlend + flinchLift, poseRate);
+        easeRot(rig.rightArm, 'y', style.ry * (1 - gallopBlend), poseRate);
+        easeRot(rig.leftArm, 'y', style.ly * (1 - gallopBlend), poseRate);
+        easeRot(rig.rightArm, 'z', style.rz * (1 - 0.45 * gallopBlend) + flinchKick * 0.18, poseRate);
+        easeRot(rig.leftArm, 'z', style.lz * (1 - 0.45 * gallopBlend) - flinchKick * 0.18, poseRate);
+        easeRot(rig.weaponPivot, 'x', style.wp || 0, poseRate);
+        easeRot(rig.weaponPivot, 'z', 0, poseRate);
+      } else {
+        const rCarry = 1 - 0.28 * (style.rSwingMul !== undefined ? style.rSwingMul : 0.6) * (isMoving ? 1 : 0);
+        const lCarry = 1 - 0.28 * (style.lSwingMul !== undefined ? style.lSwingMul : 0.5) * (isMoving ? 1 : 0);
+        const rSw = style.rSwingMul !== undefined ? style.rSwingMul : 0.85;
+        const lSw = style.lSwingMul !== undefined ? style.lSwingMul : 0.85;
+
+        easeRot(rig.rightArm, 'x', style.rx * rCarry + armAmp * rSw + guardLift + flinchLift + vialOsc + pyreShake, poseRate);
+        easeRot(rig.rightArm, 'y', style.ry * rCarry - backBlend * 0.16, poseRate);
+        easeRot(rig.rightArm, 'z', (isMoving ? -s * 0.05 * rSw : 0) + style.rz + flinchKick * 0.18, poseRate);
+        easeRot(rig.weaponPivot, 'x', (style.wp || 0) * rCarry, poseRate);
+        easeRot(rig.weaponPivot, 'z', 0, poseRate);
+
+        const hasShield = !!(rig.hasBaseShield || (rig.equippedOffhandGroup && rig.equippedOffhandGroup.children.length > 0));
+        if (rig.shieldBraceTimer > 0 && hasShield) {
+          easeRot(rig.leftArm, 'x', -0.82, 16);
+          easeRot(rig.leftArm, 'y', 0.56, 16);
+          easeRot(rig.leftArm, 'z', -0.12, 16);
+        } else {
+          easeRot(rig.leftArm, 'x', style.lx * lCarry - armAmp * lSw + guardLift * 1.2 + flinchLift - pyreShake, poseRate);
+          easeRot(rig.leftArm, 'y', style.ly * lCarry + backBlend * 0.20, poseRate);
+          easeRot(rig.leftArm, 'z', (isMoving ? s * 0.05 * lSw : 0) + style.lz + pend - flinchKick * 0.18, poseRate);
+        }
+      }
+      if (rig.offhandPivot) {
+        easeRot(rig.offhandPivot, 'z', (style.opZ || 0) + (style.pendulumOffhand ? pend * 0.85 : 0), poseRate);
+      }
     }
     if (rig.leftElbow) {
       const bend = (ax) => Math.min(1.2, 0.32 + Math.max(0, -ax) * 0.28 + Math.max(0, ax) * 0.65);
       easeRot(rig.leftElbow, 'x', bend(rig.leftArm.rotation.x), poseRate);
-      easeRot(rig.rightElbow, 'x', bend(rig.rightArm.rotation.x), poseRate);
+      easeRot(rig.rightElbow, 'x', thrustStraighten ? 0.12 : bend(rig.rightArm.rotation.x), poseRate);
     }
-    if (rig.leftFoot && !(isDash && !rig.dying)) {
+    if (rig.leftFoot && !(isDash && !rig.dying) && rig.leftKnee && rig.rightKnee) {
       const pitch = rig.footPitch || 0;
-      easeRot(rig.leftFoot, 'x', -rig.leftKnee.rotation.x * 0.55 - rig.leftLeg.rotation.x * 0.22 + pitch, 10);
-      easeRot(rig.rightFoot, 'x', -rig.rightKnee.rotation.x * 0.55 - rig.rightLeg.rotation.x * 0.22 + pitch, 10);
+      const bkToe = isMoving ? backBlend * 0.16 : 0;
+      easeRot(rig.leftFoot, 'x', -rig.leftKnee.rotation.x * 0.55 - rig.leftLeg.rotation.x * 0.22 + pitch - bkToe, 10);
+      easeRot(rig.rightFoot, 'x', -rig.rightKnee.rotation.x * 0.55 - rig.rightLeg.rotation.x * 0.22 + pitch - bkToe, 10);
     }
     if (rig.clothFolds && rig.clothFolds.length && !(rig.dying > 0)) {
       const sway = (isMoving ? s * 0.14 : Math.sin(rig.walkPhase * 1.2) * 0.035) + (rig.attackAnim > 0 ? Math.sin(rig.attackAnim * Math.PI) * 0.16 : 0);
+      const foldBias = 0.16 - backBlend * 0.18;
       for (let i = 0; i < rig.clothFolds.length; i++) {
         const fold = rig.clothFolds[i];
         const sign = (i % 2 === 0) ? 1 : -1;
-        fold.rotation.x = 0.16 + sway * sign;
-        fold.rotation.z = (fold.userData.baseZ || 0) + sway * 0.35;
+        fold.rotation.x = foldBias + sway * sign;
+        fold.rotation.z = (fold.userData.baseZ || 0) + sway * 0.35 - strafeNorm * 0.08;
       }
     }
   }
@@ -3429,7 +3724,7 @@
     particles.push({ mesh: shard, vel, life: 0.95, sharedMat: false, isBlood: false });
   }
 
-  function spawnHitSpark(pos, color) {
+  function spawnHitSpark(pos, color, scale = 1.0) {
     if (!vfxGroup || !pos) return;
     const tex = getGlowSpriteTexture();
     const mat = new THREE.SpriteMaterial({
@@ -3439,20 +3734,165 @@
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
+    const py = (pos.y || 0) > 0.25 ? pos.y : ((pos.y || 0) + 1.0);
     const sprite = new THREE.Sprite(mat);
-    sprite.position.set(pos.x, (pos.y || 0) + 1.05, pos.z);
-    sprite.scale.set(0.9, 0.9, 1);
+    sprite.position.set(pos.x, py, pos.z);
+    sprite.scale.set(0.82 * scale, 0.82 * scale, 1);
     vfxGroup.add(sprite);
     transientMeshes.push({
       mesh: sprite,
       life: 0.16,
       maxLife: 0.16,
       onUpdate: (t, prog) => {
-        const k = 1 + prog * 1.6;
-        sprite.scale.set(0.85 * k, 0.85 * k, 1);
+        const k = (1 + prog * 1.55) * scale;
+        sprite.scale.set(0.82 * k, 0.82 * k, 1);
         mat.opacity = 1 - prog;
       }
     });
+  }
+
+  function spawnWallSlamVFX(pos, normalDir, intensity = 1.0) {
+    if (!vfxGroup || !pos) return;
+    const n = normalDir ? normalDir.clone().setY(0) : new THREE.Vector3(0, 0, 1);
+    if (n.lengthSq() < 0.0001) n.set(0, 0, 1);
+    n.normalize();
+    const px = -n.z;
+    const pz = n.x;
+    spawnDustPuff(pos, Math.max(3, Math.round(5 * intensity)));
+    spawnShockwaveRing(pos, 1.15 * intensity, 0xcbd5e1, 0.2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+    const count = Math.max(4, Math.round(6 * intensity));
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(sharedParticleGeo, mat);
+      m.position.set(pos.x - n.x * 0.18, 0.72 + Math.random() * 0.35, pos.z - n.z * 0.18);
+      m.scale.set(0.85, 0.65, 1.05);
+      const lat = (Math.random() - 0.5) * 3.8;
+      const fwd = 2.4 + Math.random() * 2.8;
+      const vel = new THREE.Vector3(n.x * fwd + px * lat, 1.9 + Math.random() * 2.8, n.z * fwd + pz * lat);
+      vfxGroup.add(m);
+      particles.push({ mesh: m, vel, life: 0.34 + Math.random() * 0.22, sharedMat: i > 0 });
+    }
+  }
+
+  function spawnImpactCollisionVFX(opts) {
+    if (!vfxGroup || !opts || !opts.pos) return;
+    const {
+      pos,
+      dir,
+      sweepDir,
+      material = 'flesh',
+      weaponKind = 'slash',
+      isCrit = false,
+      isBlocked = false,
+      color = 0xfbbf24,
+      scale = 1.0
+    } = opts;
+
+    const py = (pos.y || 0) > 0.25 ? pos.y : ((pos.y || 0) + 0.95);
+    const hitPos = new THREE.Vector3(pos.x, py, pos.z);
+
+    const nDir = dir ? dir.clone().setY(0) : new THREE.Vector3(0, 0, 1);
+    if (nDir.lengthSq() < 0.0001) nDir.set(0, 0, 1);
+    nDir.normalize();
+
+    const nSweep = sweepDir ? sweepDir.clone().setY(0) : new THREE.Vector3(-nDir.z, 0, nDir.x);
+    if (nSweep.lengthSq() < 0.0001) nSweep.set(-nDir.z, 0, nDir.x);
+    nSweep.normalize();
+
+    const sparkCol = isBlocked ? 0xe2e8f0 : (isCrit ? 0xfde047 : color);
+    spawnHitSpark(hitPos, sparkCol, (isCrit ? 0.95 : 0.72) * scale);
+
+    if (weaponKind === 'slash' || weaponKind === 'pierce') {
+      const lineDir = weaponKind === 'slash' ? nSweep : nDir;
+      const streak = new THREE.Mesh(
+        new THREE.BoxGeometry(0.055 * scale, 0.055 * scale, (isCrit ? 1.45 : 1.0) * scale),
+        new THREE.MeshBasicMaterial({
+          color: isBlocked ? 0xe2e8f0 : (isCrit ? 0xfef08a : color),
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      streak.position.copy(hitPos);
+      streak.rotation.y = Math.atan2(lineDir.x, lineDir.z);
+      if (weaponKind === 'slash') streak.rotation.x = 0.28;
+      vfxGroup.add(streak);
+      transientMeshes.push({
+        mesh: streak,
+        life: 0.14,
+        maxLife: 0.14,
+        onUpdate: (t, prog) => {
+          streak.scale.set(1 - prog * 0.45, 1 - prog * 0.45, 0.68 + prog * 0.85);
+          streak.material.opacity = (1 - prog) * 0.92;
+        }
+      });
+    }
+
+    if (material === 'metal' || material === 'stone' || isBlocked) {
+      const mCol = isBlocked ? 0xe2e8f0 : (material === 'stone' ? 0xd6d3d1 : 0xfde047);
+      const sMat = new THREE.MeshBasicMaterial({ color: mCol });
+      const count = isCrit ? 11 : 7;
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sharedParticleGeo, sMat);
+        m.position.copy(hitPos);
+        m.scale.set(0.45 * scale, 0.45 * scale, 1.95 * scale);
+        const tangentBias = 1.6 + Math.random() * 4.4;
+        const bounce = -1.2 - Math.random() * 2.8;
+        const vel = new THREE.Vector3(
+          nDir.x * bounce + nSweep.x * tangentBias + (Math.random() - 0.5) * 2.2,
+          1.8 + Math.random() * 4.2,
+          nDir.z * bounce + nSweep.z * tangentBias + (Math.random() - 0.5) * 2.2
+        );
+        m.rotation.y = Math.atan2(vel.x, vel.z);
+        vfxGroup.add(m);
+        particles.push({ mesh: m, vel, life: 0.22 + Math.random() * 0.16, sharedMat: i > 0 });
+      }
+    } else if (material === 'bone') {
+      const bMat = new THREE.MeshBasicMaterial({ color: 0xe7e5e4 });
+      const count = isCrit ? 9 : 5;
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sharedParticleGeo, bMat);
+        m.position.copy(hitPos);
+        m.scale.set(0.75 * scale, 0.45 * scale, 1.15 * scale);
+        const vel = new THREE.Vector3(
+          nDir.x * (2.6 + Math.random() * 2.6) + nSweep.x * (Math.random() * 2.6) + (Math.random() - 0.5) * 2.2,
+          2.0 + Math.random() * 3.0,
+          nDir.z * (2.6 + Math.random() * 2.6) + nSweep.z * (Math.random() * 2.6) + (Math.random() - 0.5) * 2.2
+        );
+        vfxGroup.add(m);
+        particles.push({ mesh: m, vel, life: 0.34 + Math.random() * 0.2, sharedMat: i > 0 });
+      }
+    } else if (material === 'ethereal') {
+      const eMat = new THREE.MeshBasicMaterial({ color: color || 0x7dd3fc });
+      const count = isCrit ? 9 : 5;
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sharedParticleGeo, eMat);
+        m.position.copy(hitPos);
+        m.scale.setScalar(0.8 * scale);
+        const vel = new THREE.Vector3(
+          nDir.x * (1.2 + Math.random() * 2.0) + (Math.random() - 0.5) * 2.6,
+          1.6 + Math.random() * 2.4,
+          nDir.z * (1.2 + Math.random() * 2.0) + (Math.random() - 0.5) * 2.6
+        );
+        vfxGroup.add(m);
+        particles.push({ mesh: m, vel, life: 0.34 + Math.random() * 0.18, sharedMat: i > 0 });
+      }
+    } else {
+      const sprayDir = nDir.clone().addScaledVector(nSweep, 0.48).normalize();
+      spawnBloodSpray(new THREE.Vector3(pos.x, 0, pos.z), sprayDir, isCrit ? 14 : 8, {
+        yOffset: py,
+        forward: isCrit ? 5.8 : 4.2,
+        spread: 1.85
+      });
+    }
+
+    if (weaponKind === 'blunt' || isCrit) {
+      spawnDustPuff(new THREE.Vector3(pos.x, 0, pos.z), isCrit ? 6 : 4);
+    }
+    if (weaponKind === 'blunt') {
+      spawnShockwaveRing(new THREE.Vector3(pos.x, 0.08, pos.z), (isCrit ? 1.8 : 1.25) * scale, isBlocked ? 0xcbd5e1 : (color || 0xf59e0b), 0.22);
+    }
   }
 
   function spawnCorpseCollapse(rig, pos, knockDir, knockForce, isBoss) {
@@ -3603,7 +4043,7 @@
       const tm = transientMeshes[i];
       tm.life -= dt;
       const prog = Math.min(1, 1 - tm.life / tm.maxLife);
-      if (tm.onUpdate) tm.onUpdate(tm.life, prog);
+      if (tm.onUpdate) tm.onUpdate(dt, prog);
       if (tm.life <= 0) {
         vfxGroup.remove(tm.mesh);
         if (tm.mesh.geometry && !tm.mesh.geometry.userData.shared) tm.mesh.geometry.dispose();
@@ -3781,6 +4221,8 @@
     spawnBurst,
     spawnDustPuff,
     spawnHitSpark,
+    spawnImpactCollisionVFX,
+    spawnWallSlamVFX,
     buildGearPiece,
     spawnBloodSpray,
     spawnBloodDecal,

@@ -95,6 +95,40 @@
     G.cameraShake = Math.min(0.85, (G.cameraShake || 0) + amount);
   }
 
+  function getTargetSurfaceMaterial(actor, floorNum) {
+    if (!actor) return 'flesh';
+    if (actor.archetype === 'ghost' || actor.isGhost) return 'ethereal';
+    if (actor.rig && actor.rig.breakableArmor && !actor.rig.armorBroken) return 'metal';
+    if (actor.bossId === 'coloso_ceniza' || actor.archetype === 'arquitecto') return 'stone';
+    const arch = actor.archetype || '';
+    const bid = actor.bossId || '';
+    if (arch === 'stalker' || arch === 'centinela' || arch === 'cenizero' || bid === 'carcelero' || bid === 'campeon') return 'metal';
+    if (arch === 'cantor' || bid === 'osario' || (floorNum === 3 && (arch === 'acolyte' || arch === 'swarm'))) return 'bone';
+    return 'flesh';
+  }
+
+  function getWeaponImpactKind(rig, sw) {
+    if (sw && sw.isHeavySlam) return 'blunt';
+    const k = (sw && sw.weaponKind) || (rig && rig.swing) || 'cleave';
+    if (k === 'hammer') return 'blunt';
+    if (k === 'dagger' || k === 'bow' || k === 'thrust') return 'pierce';
+    if (k === 'staff' || k === 'fan' || k === 'throw') return 'magic';
+    return 'slash';
+  }
+
+  function applyAttackLunge(G, speedImpulse) {
+    if (!G || G.dashTime > 0 || !G.playerVel || !G.playerFacing) return;
+    const mv = window.Abismo.Input ? window.Abismo.Input.getMoveVec() : null;
+    let scale = 0.75;
+    if (mv && mv.lengthSq() > 0.01) {
+      const mLen = mv.length();
+      const dot = (mv.x * G.playerFacing.x + mv.z * G.playerFacing.z) / mLen;
+      scale = dot < -0.25 ? 0.15 : (0.75 + 0.35 * Math.max(0, dot));
+    }
+    G.playerVel.x += G.playerFacing.x * speedImpulse * scale;
+    G.playerVel.z += G.playerFacing.z * speedImpulse * scale;
+  }
+
   function computeDamage(raw, armor, ignoreArmor) {
     const n = Math.max(0, Number(raw) || 0);
     if (n <= 0) return 0;
@@ -161,9 +195,10 @@
     onEnemyKilled(G, enemy);
   }
 
-  function resolveMonsterAttack(G, attacker, baseDmg, dirToP) {
+  function resolveMonsterAttack(G, attacker, baseDmg, dirToP, opts = null) {
+    const hitOpts = Object.assign({ kind: 'combat' }, opts || {});
     if (G.mode === 'overlord' && G.overlordPhase === 'avatar') {
-      return hooks.damageHero(baseDmg, attacker ? attacker.name : 'Invasor', dirToP, false, { kind: 'combat' }) !== false;
+      return hooks.damageHero(baseDmg, attacker ? attacker.name : 'Invasor', dirToP, false, hitOpts) !== false;
     }
     let finalRaw = baseDmg;
     const isSavage = attacker && (
@@ -173,7 +208,7 @@
     if (isSavage) {
       finalRaw += 2;
     }
-    const landed = hooks.damageHero(finalRaw, attacker ? attacker.name : 'Enemigo', dirToP, false, { kind: 'combat' });
+    const landed = hooks.damageHero(finalRaw, attacker ? attacker.name : 'Enemigo', dirToP, false, hitOpts);
     if (landed === false) return false;
     if (attacker && attacker.tormentHit && hooks.onTormentHit) hooks.onTormentHit(attacker);
     if (attacker && attacker.isTormentor && attacker.hp <= attacker.maxHp * 0.55 && !attacker.phase2) {
@@ -224,10 +259,20 @@
       finalDmg = Math.max(dmg + 1, Math.round(dmg * Cfg.COMBAT.critMultiplier));
     }
 
+    const surfaceMat = getTargetSurfaceMaterial(enemy, G.floor);
+    const weaponKind = (opts && opts.weaponKind) || 'slash';
+    const contactPt = (opts && opts.contactPt) || new THREE.Vector3(enemy.pos.x, (enemy.hopHeight || 0) + 0.95, enemy.pos.z);
+    const sweepDir = (opts && opts.sweepDir) || knockDir;
+    const sweepSide = (opts && opts.sweepSide) || 0;
+
     enemy.hp -= finalDmg;
     if (enemy.rig) {
       Gfx.triggerHitFlash(enemy.rig, finalCrit ? 0.16 : 0.1);
-      Gfx.triggerImpactRecoil(enemy.rig, knockDir, enemy.rotY || 0, finalCrit ? 1.45 : 0.95);
+      Gfx.triggerImpactRecoil(enemy.rig, knockDir, enemy.rotY || 0, finalCrit ? 1.45 : 0.95, {
+        blockedOrArmored: surfaceMat === 'metal' || surfaceMat === 'stone',
+        blunt: weaponKind === 'blunt',
+        sweepSide
+      });
       const broke = Gfx.updateBattleDamageVisuals(enemy.rig, Math.max(0, enemy.hp) / enemy.maxHp, enemy.pos);
       if (broke) {
         Aud.SFX.armorBreak();
@@ -235,10 +280,9 @@
       }
     }
 
-    Aud.SFX.fleshHit();
-    if (enemy.isBoss || enemy.archetype === 'stalker') {
-      Aud.SFX.armorClang();
-    }
+    if (surfaceMat === 'metal' || surfaceMat === 'stone') Aud.SFX.armorClang();
+    else if (weaponKind === 'blunt') Aud.SFX.hit();
+    else Aud.SFX.fleshHit();
 
     if (finalCrit) {
       G.hitstopTimer = Math.max(G.hitstopTimer || 0, Cfg.COMBAT.hitstopCrit);
@@ -247,20 +291,32 @@
     } else {
       G.hitstopTimer = Math.max(G.hitstopTimer || 0, Cfg.COMBAT.hitstopLight);
     }
-    if (Gfx.spawnHitSpark) Gfx.spawnHitSpark(enemy.pos, finalCrit ? 0xfde68a : 0xfbbf24);
 
     if (knockDir && knockForce > 0) {
-      const resist = enemy.isBoss ? Cfg.COMBAT.bossKnockResist : 1.0;
-      enemy.knockVel.x += knockDir.x * knockForce * resist;
-      enemy.knockVel.z += knockDir.z * knockForce * resist;
+      const massFactor = enemy.isBoss ? Cfg.COMBAT.bossKnockResist : (1.0 / Math.sqrt(Phys.entityMass ? Phys.entityMass(enemy) : 1.0));
+      enemy.knockVel.x += knockDir.x * knockForce * massFactor;
+      enemy.knockVel.z += knockDir.z * knockForce * massFactor;
     }
     if (!enemy.isBoss && enemy.aiState === 'chase') {
       enemy.staggerTimer = Math.max(enemy.staggerTimer || 0, finalCrit ? 0.25 : 0.12);
     }
 
     hooks.showFloatText(enemy.pos, `-${finalDmg}${finalCrit ? '!' : ''}`, finalCrit ? '#fb923c' : '#fef08a');
-    Gfx.spawnBloodSpray(enemy.pos, knockDir, finalCrit ? 14 : 8, { forward: finalCrit ? 5.6 : 4.0 });
-    Gfx.spawnBurst(enemy.pos, finalCrit ? 0xf97316 : 0xfbbf24, finalCrit ? 8 : 4, { speed: 6.0 });
+    if (Gfx.spawnImpactCollisionVFX) {
+      Gfx.spawnImpactCollisionVFX({
+        pos: contactPt,
+        dir: knockDir,
+        sweepDir,
+        material: surfaceMat,
+        weaponKind,
+        isCrit: finalCrit,
+        color: (opts && opts.hitColor) || (finalCrit ? 0xf97316 : 0xfbbf24),
+        scale: enemy.isBoss ? 1.3 : 1.0
+      });
+    } else {
+      Gfx.spawnBloodSpray(enemy.pos, knockDir, finalCrit ? 14 : 8, { forward: finalCrit ? 5.6 : 4.0 });
+      Gfx.spawnBurst(enemy.pos, finalCrit ? 0xf97316 : 0xfbbf24, finalCrit ? 8 : 4, { speed: 6.0 });
+    }
 
     // Goblin mid-HP coin spill
     if (enemy.archetype === 'goblin' && !enemy.droppedHalfCoin && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.55) {
@@ -525,6 +581,8 @@
       if (p.kind === 'flask') {
         p.mesh.rotation.x += dt * 10;
         p.mesh.rotation.z += dt * 8;
+      } else if (p.vel.x * p.vel.x + p.vel.z * p.vel.z > 0.0001) {
+        p.mesh.rotation.y = Math.atan2(p.vel.x, p.vel.z);
       }
 
       let remove = false;
@@ -537,7 +595,24 @@
       } else if (!Phys.isPointWalkable(G, p.pos.x, p.pos.z, 0.15, false)) {
         if (p.kind === 'flask') detonateFlask(G, p);
         else if (p.kind === 'rune_bomb') detonateRuneBomb(G, p);
-        else Gfx.spawnBurst(p.pos, p.color, 6, { speed: 4, yOffset: 0.4 });
+        else {
+          const wNorm = new THREE.Vector3(-p.vel.x, 0, -p.vel.z);
+          if (wNorm.lengthSq() > 0.0001) wNorm.normalize();
+          else wNorm.set(0, 0, 1);
+          if (Gfx.spawnWallSlamVFX) Gfx.spawnWallSlamVFX(p.pos, wNorm, 0.65);
+          if (Gfx.spawnImpactCollisionVFX) {
+            Gfx.spawnImpactCollisionVFX({
+              pos: p.pos,
+              dir: wNorm,
+              material: 'stone',
+              weaponKind: p.kind === 'knife' ? 'pierce' : 'magic',
+              color: p.color,
+              scale: 0.75
+            });
+          } else {
+            Gfx.spawnBurst(p.pos, p.color, 6, { speed: 4, yOffset: 0.4 });
+          }
+        }
         remove = true;
       } else if (p.traveled >= p.maxDist) {
         if (p.kind === 'flask') detonateFlask(G, p);
@@ -555,7 +630,12 @@
               detonateRuneBomb(G, p);
             } else {
               const kd = new THREE.Vector3(p.vel.x, 0, p.vel.z).normalize();
-              damageEnemy(G, e, p.dmg, kd, p.knockback, false);
+              damageEnemy(G, e, p.dmg, kd, p.knockback, false, 0, {
+                contactPt: p.pos.clone(),
+                sweepDir: kd,
+                weaponKind: p.kind === 'knife' ? 'pierce' : 'magic',
+                hitColor: p.color
+              });
             }
             remove = true;
             break;
@@ -568,13 +648,24 @@
         if (!jumped && Math.hypot(G.playerPos.x - p.pos.x, G.playerPos.z - p.pos.z) <= hitR) {
           if (G.iFrames <= 0) {
             const kd = new THREE.Vector3(p.vel.x, 0, p.vel.z).normalize();
-            const hitLanded = resolveMonsterAttack(G, p.attacker || { name: 'Proyectil abisal', archetype: 'acolyte' }, p.dmg, kd);
+            const hitLanded = resolveMonsterAttack(
+              G,
+              p.attacker || { name: 'Proyectil abisal', archetype: 'acolyte' },
+              p.dmg,
+              kd,
+              {
+                kind: 'combat',
+                contactPt: p.pos.clone(),
+                sweepDir: kd,
+                weaponKind: 'magic'
+              }
+            );
             if (hitLanded) {
               Phys.applyKnockbackToPlayer(G, kd.x, kd.z, p.knockback);
               if (p.applyPoison) G.status.poison = Math.max(G.status.poison, 4);
             }
           }
-          Gfx.spawnBurst(p.pos, p.color, 7, { speed: 4.5, yOffset: 0.5 });
+          Gfx.spawnBurst(p.pos, p.color, 6, { speed: 4.2, yOffset: 0.5 });
           remove = true;
         }
       }
@@ -779,10 +870,22 @@
     });
   }
 
-  function testHeroOrAllySwing(G, sw, seg) {
+  function testHeroOrAllySwing(G, sw, seg, bladeSweep) {
     const origin = sw.posRef || G.playerPos;
     const bladeR = sw.bladeRadius || 0.38;
     const maxR = (sw.range || 2.8) + 0.55;
+    const faceDir = sw.facing || G.playerFacing;
+    const weaponKind = getWeaponImpactKind(sw.rig, sw);
+    const tangentWeight = weaponKind === 'slash' ? 0.34 : (weaponKind === 'blunt' ? 0.18 : 0.08);
+    const sweepSide = sw.comboFlip ? -1 : 1;
+
+    let sweepDir;
+    if (bladeSweep && bladeSweep.lengthSq() > 0.0004) {
+      sweepDir = bladeSweep.clone().normalize();
+    } else {
+      sweepDir = new THREE.Vector3(-faceDir.z * sweepSide, 0, faceDir.x * sweepSide).normalize();
+    }
+
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i];
       if (!e || e.hp <= 0 || sw.hitSet.has(e)) continue;
@@ -821,8 +924,8 @@
 
       // Close-quarters guard check right in front of the hilt
       if (!hit && dist <= 1.25 + Phys.bodyRadius(e) * 0.55) {
-        const dir = dist > 0.01 ? toE.clone().normalize() : (sw.facing || G.playerFacing);
-        if (dir.dot(sw.facing || G.playerFacing) >= 0.15 || dist < 1.05) {
+        const dir = dist > 0.01 ? toE.clone().normalize() : faceDir;
+        if (dir.dot(faceDir) >= 0.15 || dist < 1.05) {
           hit = true;
           contactX = (origin.x + e.pos.x) * 0.5;
           contactZ = (origin.z + e.pos.z) * 0.5;
@@ -831,11 +934,35 @@
 
       if (hit) {
         sw.hitSet.add(e);
-        const knockDir = dist > 0.01 ? toE.normalize() : (sw.facing || G.playerFacing).clone();
-        const contactPt = new THREE.Vector3(contactX, (e.hopHeight || 0) + 0.9, contactZ);
-        Gfx.spawnHitSpark(contactPt, sw.isCrit ? 0xfacc15 : (sw.color || 0xf97316));
-        const dmgOpts = sw.owner === 'ally' ? { fromAlly: true, noHeroCrit: true, undodgeable: true } : undefined;
+        const radialDir = dist > 0.01 ? toE.normalize() : faceDir.clone();
+        const knockDir = radialDir.clone().multiplyScalar(1 - tangentWeight).addScaledVector(sweepDir, tangentWeight);
+        if (knockDir.lengthSq() > 0.0001) knockDir.normalize();
+        else knockDir.copy(radialDir);
+
+        const effScale = (e.rig && e.rig.scale) ? e.rig.scale : 1.0;
+        const rawSegY = seg ? (seg.a.y + seg.b.y) * 0.5 : 0.95;
+        const segY = Math.max(0.55, Math.min(1.55 * effScale, rawSegY));
+        const contactPt = new THREE.Vector3(contactX, (e.hopHeight || 0) + segY, contactZ);
+
+        const dmgOpts = {
+          contactPt,
+          sweepDir,
+          weaponKind,
+          sweepSide,
+          hitColor: sw.color
+        };
+        if (sw.owner === 'ally') {
+          dmgOpts.fromAlly = true;
+          dmgOpts.noHeroCrit = true;
+          dmgOpts.undodgeable = true;
+        }
         damageEnemy(G, e, sw.dmg, knockDir, sw.knockForce || 5, !!sw.isCrit, 0, dmgOpts);
+
+        const targetMat = getTargetSurfaceMaterial(e, G.floor);
+        if (sw.owner === 'player' && G.dashTime <= 0 && G.playerVel && (e.isBoss || e.archetype === 'brute' || targetMat === 'metal')) {
+          G.playerVel.x -= radialDir.x * 1.4;
+          G.playerVel.z -= radialDir.z * 1.4;
+        }
         if (sw.owner === 'player') {
           addShake(G, sw.shake || 0.12);
         }
@@ -843,7 +970,7 @@
     }
   }
 
-  function testEnemySwing(G, sw, seg) {
+  function testEnemySwing(G, sw, seg, bladeSweep) {
     const e = sw.attacker;
     if (!e || e.hp <= 0 || sw.hitSet.has('player') || G.iFrames > 0) return;
     const jumped = (G.hopHeight || 0) > Cfg.PHYSICS.jumpClearHeight;
@@ -851,6 +978,8 @@
 
     const pR = Cfg.PHYSICS.playerRadius + (sw.bladeRadius || 0.36);
     let hit = false;
+    let contactX = G.playerPos.x;
+    let contactZ = G.playerPos.z;
     if (seg && sw.prevSeg) {
       for (let step = 0; step <= 2; step++) {
         const u = step / 2;
@@ -859,25 +988,62 @@
         const bx = sw.prevSeg.b.x + (seg.b.x - sw.prevSeg.b.x) * u;
         const bz = sw.prevSeg.b.z + (seg.b.z - sw.prevSeg.b.z) * u;
         const res = distSqPointSegmentXZ(G.playerPos.x, G.playerPos.z, ax, az, bx, bz);
-        if (res.d2 <= pR * pR) { hit = true; break; }
+        if (res.d2 <= pR * pR) {
+          hit = true;
+          contactX = res.cx;
+          contactZ = res.cz;
+          break;
+        }
       }
     } else if (seg) {
       const res = distSqPointSegmentXZ(G.playerPos.x, G.playerPos.z, seg.a.x, seg.a.z, seg.b.x, seg.b.z);
-      if (res.d2 <= pR * pR) hit = true;
+      if (res.d2 <= pR * pR) {
+        hit = true;
+        contactX = res.cx;
+        contactZ = res.cz;
+      }
     }
 
+    let groundSlamHit = false;
     if (!hit && sw.isHeavySlam && sw.strikePos) {
       const dPlayer = Math.hypot(G.playerPos.x - sw.strikePos.x, G.playerPos.z - sw.strikePos.z);
-      if (dPlayer <= (sw.slamRadius || 2.15) * 0.88 + Cfg.PHYSICS.playerRadius * 0.7) hit = true;
+      if (dPlayer <= (sw.slamRadius || 2.15) * 0.88 + Cfg.PHYSICS.playerRadius * 0.7) {
+        hit = true;
+        groundSlamHit = true;
+        contactX = G.playerPos.x;
+        contactZ = G.playerPos.z;
+      }
     }
 
     if (!hit) return;
     sw.hitSet.add('player');
-    const dir = G.playerPos.clone().sub(e.pos).setY(0);
-    if (dir.lengthSq() > 0.001) dir.normalize();
-    else dir.set(0, 0, 1);
+    const radial = G.playerPos.clone().sub(e.pos).setY(0);
+    if (radial.lengthSq() > 0.001) radial.normalize();
+    else radial.set(0, 0, 1);
 
-    if (resolveMonsterAttack(G, e, sw.dmg || e.dmg, dir)) {
+    const sweepSide = sw.comboFlip ? -1 : 1;
+    let sweepDir;
+    if (bladeSweep && bladeSweep.lengthSq() > 0.0004) {
+      sweepDir = bladeSweep.clone().normalize();
+    } else {
+      sweepDir = new THREE.Vector3(-radial.z * sweepSide, 0, radial.x * sweepSide).normalize();
+    }
+    const dir = radial.clone().multiplyScalar(0.78).addScaledVector(sweepDir, 0.22);
+    if (dir.lengthSq() > 0.0001) dir.normalize();
+    else dir.copy(radial);
+
+    const hitY = groundSlamHit ? 0.55 : (seg ? Math.max(0.55, Math.min(1.5, (seg.a.y + seg.b.y) * 0.5)) : 0.95);
+    const contactPt = new THREE.Vector3(contactX, (G.hopHeight || 0) + hitY, contactZ);
+    const weaponKind = getWeaponImpactKind(e.rig, sw);
+
+    if (resolveMonsterAttack(G, e, sw.dmg || e.dmg, dir, {
+      kind: 'combat',
+      contactPt,
+      sweepDir,
+      weaponKind,
+      blunt: !!(sw.isHeavySlam || e.archetype === 'brute' || e.isBoss),
+      sweepSide
+    })) {
       const isBrute = e.archetype === 'brute';
       const bleedProb = (e.affix && e.affix.id === 'sanguinario') ? 1.0 : (e.isBoss ? 0.38 : 0.25);
       if (Math.random() < bleedProb) {
@@ -906,6 +1072,7 @@
       const p = Math.min(1, sw.elapsed / sw.duration);
       const rig = sw.rig;
       const seg = rig ? Gfx.getWeaponWorldSegment(rig, sw.range) : null;
+      const bladeSweep = (seg && sw.prevSeg) ? seg.b.clone().sub(sw.prevSeg.b).setY(0) : null;
 
       if (p >= sw.activeStart && p <= sw.activeEnd) {
         if (!sw.slashSpawned) {
@@ -917,8 +1084,8 @@
             Gfx.spawnShockwaveRing(sw.strikePos, sw.slamRadius || 2.3, sw.color || 0xf97316, 0.24);
           }
         }
-        if (sw.owner === 'enemy') testEnemySwing(G, sw, seg);
-        else testHeroOrAllySwing(G, sw, seg);
+        if (sw.owner === 'enemy') testEnemySwing(G, sw, seg, bladeSweep);
+        else testHeroOrAllySwing(G, sw, seg, bladeSweep);
       }
 
       if (seg) sw.prevSeg = { a: seg.a.clone(), b: seg.b.clone() };
@@ -1224,9 +1391,7 @@
 
     if (G.beastForm && Cfg.SHAPE) {
       Aud.SFX.slash();
-      const lunge = Phys.resolveWalkablePosition(G, G.playerPos, G.playerPos.clone().addScaledVector(G.playerFacing, 0.55), 0.48, true);
-      G.playerPos.x = lunge.x;
-      G.playerPos.z = lunge.z;
+      applyAttackLunge(G, 6.2);
       startActiveSwing(G, {
         owner: 'player',
         rig: G.playerRig,
@@ -1247,16 +1412,7 @@
 
     if (cls.attackType === 'cleave' || cls.attackType === 'colossus_slam') {
       Aud.SFX[cls.attackType === 'colossus_slam' ? 'heavySlam' : 'slash']();
-      // Slight forward step (lunge)
-      const lunge = Phys.resolveWalkablePosition(
-        G,
-        G.playerPos,
-        G.playerPos.clone().addScaledVector(G.playerFacing, 0.45),
-        0.48,
-        true
-      );
-      G.playerPos.x = lunge.x;
-      G.playerPos.z = lunge.z;
+      applyAttackLunge(G, cls.attackType === 'colossus_slam' ? 4.8 : 5.4);
       const effRange = Math.max(cls.range || 3.2, wepReach + 0.45);
       startActiveSwing(G, {
         owner: 'player',
@@ -1274,6 +1430,7 @@
       });
     } else if (cls.attackType === 'dagger') {
       Aud.SFX.dagger();
+      applyAttackLunge(G, 4.2);
       const isThird = G.comboStep === 2;
       const effRange = Math.max(cls.range || 2.8, wepReach + 0.35);
       startActiveSwing(G, {
@@ -1389,7 +1546,12 @@
         if (e.rig) {
           e.rig.root.position.set(e.pos.x, e.hopHeight || 0, e.pos.z);
           e.rig.root.rotation.y = e.rotY;
-          Gfx.updateEntityAnimation(e.rig, dist > 1.8 ? e.speed : 0, dt, {});
+          const tSpd = e.moveVel ? Math.hypot(e.moveVel.x, e.moveVel.z) : (dist > 1.8 ? e.speed : 0);
+          Gfx.updateEntityAnimation(e.rig, tSpd, dt, {
+            velX: e.moveVel ? e.moveVel.x : wishX,
+            velZ: e.moveVel ? e.moveVel.z : wishZ,
+            rotY: e.rotY
+          });
         }
       }
       return;
@@ -1722,10 +1884,45 @@
 
       Phys.drivePlanar(G, e, wishX, wishZ, dt, Phys.bodyRadius(e), false);
 
+      if (e._wallSlammed) {
+        const ws = e._wallSlammed;
+        e._wallSlammed = null;
+        const wNorm = new THREE.Vector3(ws.nx, 0, ws.nz);
+        if (Gfx.spawnWallSlamVFX) Gfx.spawnWallSlamVFX(e.pos, wNorm, e.isBoss ? 1.3 : 0.95);
+        if (e.rig) Gfx.triggerImpactRecoil(e.rig, wNorm, e.rotY || 0, 1.15, { blunt: true });
+        Aud.SFX.hit();
+        addShake(G, 0.14);
+        if (!e.isBoss) e.staggerTimer = Math.max(e.staggerTimer || 0, 0.24);
+        if (ws.speed >= 6.4) {
+          const crushDmg = Math.max(1, Math.min(4, Math.round((ws.speed - 5.0) * 0.45)));
+          hooks.showFloatText(e.pos, '¡IMPACTO!', '#cbd5e1');
+          if (damageEnemy(G, e, crushDmg, wNorm, 0, false, 0, {
+            undodgeable: true,
+            noHeroCrit: true,
+            weaponKind: 'blunt',
+            contactPt: e.pos.clone().setY(0.9)
+          })) {
+            continue;
+          }
+        }
+      }
+
       if (e.rig) {
         e.rig.root.position.set(e.pos.x, e.hopHeight || 0, e.pos.z);
         e.rig.root.rotation.y = e.rotY;
-        Gfx.updateEntityAnimation(e.rig, moveSpeed, dt, { windupProgress: windupProg });
+        const actualMoveSpd = e.moveVel ? Math.hypot(e.moveVel.x, e.moveVel.z) : moveSpeed;
+        Gfx.updateEntityAnimation(e.rig, actualMoveSpd, dt, {
+          velX: e.moveVel ? e.moveVel.x : wishX,
+          velZ: e.moveVel ? e.moveVel.z : wishZ,
+          rotY: e.rotY,
+          knockSpeed: e.knockVel ? Math.hypot(e.knockVel.x, e.knockVel.z) : 0,
+          airborne: (e.hopHeight || 0) > 0.05,
+          landSquash: e.landSquash || 0,
+          windupProgress: windupProg,
+          dashing: !!(e.leap && e.leap.kind === 'vampire'),
+          dashDirX: e.leap ? e.leap.dir.x : 0,
+          dashDirZ: e.leap ? e.leap.dir.z : 1
+        });
       }
     }
   }

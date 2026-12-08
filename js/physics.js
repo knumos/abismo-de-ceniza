@@ -22,6 +22,17 @@
     return Math.max(0.38, visual || P.enemyRadius);
   }
 
+  function entityMass(actor) {
+    if (!actor) return 1.0;
+    if (actor.isBoss) return 4.5;
+    const arch = actor.archetype || '';
+    if (arch === 'brute' || arch === 'arquitecto') return 2.6;
+    if (arch === 'werewolf' || arch === 'centinela' || arch === 'cenizero') return 1.45;
+    if (arch === 'goblin') return 0.72;
+    if (arch === 'swarm') return 0.45;
+    return 1.0;
+  }
+
   function isAirborne(actor) {
     if (!actor) return false;
     return (actor.hopHeight || 0) > Cfg.PHYSICS.jumpClearHeight;
@@ -160,6 +171,9 @@
     const airborne = (body.hopHeight || 0) > 0.05;
     const pushing = wishX * wishX + wishZ * wishZ > 0.04;
     const rate = pushing ? (airborne ? P.airAccel : P.accelRate) : P.decelRate;
+    body._wallSlamCd = Math.max(0, (body._wallSlamCd || 0) - dt);
+    body._skidDustCd = Math.max(0, (body._skidDustCd || 0) - dt);
+
     body.moveVel.x = expApproach(body.moveVel.x, wishX, rate, dt);
     body.moveVel.z = expApproach(body.moveVel.z, wishZ, rate, dt);
     if (body.knockVel) {
@@ -167,28 +181,56 @@
       body.knockVel.x *= decay;
       body.knockVel.z *= decay;
     }
-    const vx = body.moveVel.x + (body.knockVel ? body.knockVel.x : 0);
-    const vz = body.moveVel.z + (body.knockVel ? body.knockVel.z : 0);
+    const preKnockX = body.knockVel ? body.knockVel.x : 0;
+    const preKnockZ = body.knockVel ? body.knockVel.z : 0;
+    const knockSpeed = Math.hypot(preKnockX, preKnockZ);
+
+    const vx = body.moveVel.x + preKnockX;
+    const vz = body.moveVel.z + preKnockZ;
     const vel = body._scratchVel || (body._scratchVel = new THREE.Vector3());
     vel.set(vx, 0, vz);
     moveWithCollision(G, body.pos, vel, radius, dt, markVisited);
-    if (Math.abs(vx) > 0.02 && Math.abs(vel.x) < Math.abs(vx) * 0.5) {
+
+    const blockedX = Math.abs(vx) > 0.02 && Math.abs(vel.x) < Math.abs(vx) * 0.5;
+    const blockedZ = Math.abs(vz) > 0.02 && Math.abs(vel.z) < Math.abs(vz) * 0.5;
+    if ((blockedX || blockedZ) && knockSpeed >= 5.2 && body._wallSlamCd <= 0) {
+      let nx = blockedX ? -Math.sign(preKnockX || vx) : 0;
+      let nz = blockedZ ? -Math.sign(preKnockZ || vz) : 0;
+      const nLen = Math.hypot(nx, nz) || 1;
+      nx /= nLen;
+      nz /= nLen;
+      body._wallSlamCd = 0.38;
+      body._wallSlammed = { speed: knockSpeed, nx, nz };
+    }
+
+    if (blockedX) {
       body.moveVel.x = 0;
       if (body.knockVel) body.knockVel.x = 0;
     }
-    if (Math.abs(vz) > 0.02 && Math.abs(vel.z) < Math.abs(vz) * 0.5) {
+    if (blockedZ) {
       body.moveVel.z = 0;
       if (body.knockVel) body.knockVel.z = 0;
     }
+    if (!airborne && knockSpeed > 3.8 && body._skidDustCd <= 0 && Gfx.spawnDustPuff) {
+      body._skidDustCd = 0.09;
+      Gfx.spawnDustPuff(body.pos, 2);
+    }
+
     stepHop(body, dt);
+    if (body._justLanded) {
+      body._justLanded = false;
+      body.landSquash = 1.0;
+      if (Gfx.spawnDustPuff) Gfx.spawnDustPuff(body.pos, body.isBoss ? 8 : 4);
+    }
+    body.landSquash = Math.max(0, (body.landSquash || 0) - dt * 6.5);
   }
 
-  function pushApart(G, aPos, aR, bPos, bR, aMove, bMove) {
+  function pushApart(G, aPos, aR, bPos, bR, aMove, bMove, massA = 1, massB = 1) {
     let dx = bPos.x - aPos.x;
     let dz = bPos.z - aPos.z;
     let d2 = dx * dx + dz * dz;
     const minD = aR + bR;
-    if (d2 >= minD * minD) return;
+    if (d2 >= minD * minD) return null;
     if (d2 < 0.0001) {
       dx = 0.02;
       dz = 0;
@@ -198,8 +240,9 @@
     const overlap = minD - d;
     const nx = dx / d;
     const nz = dz / d;
-    const shareA = aMove && bMove ? 0.5 : (aMove ? 1 : 0);
-    const shareB = aMove && bMove ? 0.5 : (bMove ? 1 : 0);
+    const totalM = Math.max(0.1, massA + massB);
+    const shareA = aMove && bMove ? (massB / totalM) : (aMove ? 1 : 0);
+    const shareB = aMove && bMove ? (massA / totalM) : (bMove ? 1 : 0);
     if (shareA > 0) {
       const next = new THREE.Vector3(aPos.x - nx * overlap * shareA, aPos.y, aPos.z - nz * overlap * shareA);
       const res = resolveWalkablePosition(G, aPos, next, aR * 0.92, false);
@@ -212,33 +255,112 @@
       bPos.x = res.x;
       bPos.z = res.z;
     }
+    return { overlapped: true, nx, nz, overlap };
   }
 
-  function resolveEntityCollisions(G) {
+  function resolveEntityCollisions(G, dt = 0.016) {
     const enemies = G.enemies;
     const count = enemies.length;
     const iters = Cfg.PHYSICS.separationIterations;
     const playerAir = isAirborne(G);
     const separatePlayer = G.dashTime <= 0 && !G.fallingInPit && !playerAir &&
       !(G.mode === 'overlord' && G.overlordPhase === 'tactical');
+    const dashBrush = G.dashTime > 0 && !G.fallingInPit && !playerAir &&
+      !(G.mode === 'overlord' && G.overlordPhase === 'tactical');
     const rp = (G.mode === 'overlord') ? 0.8 : Cfg.PHYSICS.playerRadius;
+    const pMass = G.mode === 'overlord' ? 3.2 : (G.beastForm ? 1.65 : (G.heroClass && (G.heroClass.id === 'centinela' || G.heroClass.id === 'cenizero') ? 1.35 : 1.05));
+
+    for (let i = 0; i < count; i++) {
+      if (enemies[i]._dashBrushCd > 0) enemies[i]._dashBrushCd = Math.max(0, enemies[i]._dashBrushCd - dt);
+    }
 
     for (let n = 0; n < iters; n++) {
       for (let i = 0; i < count; i++) {
         const a = enemies[i];
         if (isAirborne(a)) continue;
         const ra = bodyRadius(a);
+        const ma = entityMass(a);
         for (let j = i + 1; j < count; j++) {
           const b = enemies[j];
           if (isAirborne(b)) continue;
-          pushApart(G, a.pos, ra, b.pos, bodyRadius(b), true, true);
+          const mb = entityMass(b);
+          const col = pushApart(G, a.pos, ra, b.pos, bodyRadius(b), true, true, ma, mb);
+          if (col && n === 0 && a.knockVel && b.knockVel) {
+            const ka = a.knockVel.x * col.nx + a.knockVel.z * col.nz;
+            const kb = -(b.knockVel.x * col.nx + b.knockVel.z * col.nz);
+            if (ka > 3.4) {
+              const imp = ka * 0.52 * (ma / (ma + mb));
+              b.knockVel.x += col.nx * imp;
+              b.knockVel.z += col.nz * imp;
+              a.knockVel.x *= 0.72;
+              a.knockVel.z *= 0.72;
+              if (b.rig) Gfx.triggerImpactRecoil(b.rig, new THREE.Vector3(col.nx, 0, col.nz), b.rotY || 0, Math.min(1.0, imp / 5.5), { blunt: true });
+            }
+            if (kb > 3.4) {
+              const imp = kb * 0.52 * (mb / (ma + mb));
+              a.knockVel.x -= col.nx * imp;
+              a.knockVel.z -= col.nz * imp;
+              b.knockVel.x *= 0.72;
+              b.knockVel.z *= 0.72;
+              if (a.rig) Gfx.triggerImpactRecoil(a.rig, new THREE.Vector3(-col.nx, 0, -col.nz), a.rotY || 0, Math.min(1.0, imp / 5.5), { blunt: true });
+            }
+          }
         }
       }
+
+      if (dashBrush && n === 0) {
+        for (let i = 0; i < count; i++) {
+          const e = enemies[i];
+          if (isAirborne(e) || (e._dashBrushCd || 0) > 0) continue;
+          const re = bodyRadius(e);
+          const dx = e.pos.x - G.playerPos.x;
+          const dz = e.pos.z - G.playerPos.z;
+          const d = Math.hypot(dx, dz);
+          if (d < rp + re + 0.15) {
+            e._dashBrushCd = 0.26;
+            pushApart(G, e.pos, re, G.playerPos, rp, !e.isBoss, false, entityMass(e), 2.0);
+            const sx = d > 0.01 ? dx / d : -G.dashDir.z;
+            const sz = d > 0.01 ? dz / d : G.dashDir.x;
+            const shoveDir = new THREE.Vector3(sx, 0, sz);
+            if (!e.isBoss && e.knockVel) {
+              const sh = 2.8 / entityMass(e);
+              e.knockVel.x += sx * sh;
+              e.knockVel.z += sz * sh;
+            }
+            if (e.rig) Gfx.triggerImpactRecoil(e.rig, shoveDir, e.rotY || 0, 0.55, { blunt: true });
+          }
+        }
+      }
+
       if (separatePlayer) {
         for (let i = 0; i < count; i++) {
           const e = enemies[i];
           if (isAirborne(e)) continue;
-          pushApart(G, e.pos, bodyRadius(e), G.playerPos, rp, true, true);
+          pushApart(G, e.pos, bodyRadius(e), G.playerPos, rp, true, true, entityMass(e), pMass);
+        }
+      }
+
+      if (G.companion && G.companion.pos) {
+        const cPos = G.companion.pos;
+        for (let i = 0; i < count; i++) {
+          const e = enemies[i];
+          if (isAirborne(e)) continue;
+          pushApart(G, e.pos, bodyRadius(e), cPos, 0.38, true, true, entityMass(e), 1.0);
+        }
+        if (separatePlayer && n === 0) {
+          let cdx = cPos.x - G.playerPos.x;
+          let cdz = cPos.z - G.playerPos.z;
+          const cd2 = cdx * cdx + cdz * cdz;
+          const cMin = rp + 0.36;
+          if (cd2 < cMin * cMin) {
+            const cd = Math.max(0.01, Math.sqrt(cd2));
+            if (cd2 < 0.0001) { cdx = -0.35; cdz = 0.2; }
+            const shove = (cMin - cd) * 0.35;
+            const nextC = new THREE.Vector3(cPos.x + (cdx / cd) * shove, cPos.y, cPos.z + (cdz / cd) * shove);
+            const resC = resolveWalkablePosition(G, cPos, nextC, 0.36, false);
+            cPos.x = resC.x;
+            cPos.z = resC.z;
+          }
         }
       }
     }
@@ -291,6 +413,8 @@
   function updatePlayerPhysics(G, moveVec, aimVec, dt, onPitFallComplete) {
     if (G.dashCd > 0) G.dashCd = Math.max(0, G.dashCd - dt);
     if (G.iFrames > 0) G.iFrames = Math.max(0, G.iFrames - dt);
+    G._stepDustCd = Math.max(0, (G._stepDustCd || 0) - dt);
+    G._playerWallSlamCd = Math.max(0, (G._playerWallSlamCd || 0) - dt);
 
     // Physical pit fall sequence
     if (G.fallingInPit) {
@@ -316,6 +440,8 @@
     else if ((G.slowTimer || 0) > 0) baseSpeed *= 0.62;
     const airborne = (G.hopHeight || 0) > 0.05;
 
+    let targetVx = 0;
+    let targetVz = 0;
     if (G.dashTime > 0) {
       G.dashTime -= dt;
       const dashSpeed = 21.5;
@@ -329,9 +455,16 @@
         Gfx.spawnAfterimage(G.playerPos, G.playerRotY, col, G.mode === 'overlord' ? 1.4 : 1.0);
       }
     } else {
-      const targetVx = moveVec.x * baseSpeed;
-      const targetVz = moveVec.z * baseSpeed;
-      const pushing = moveVec.lengthSq() > 0.01;
+      const mLen = Math.hypot(moveVec.x, moveVec.z);
+      let effSpeed = baseSpeed;
+      if (mLen > 0.01) {
+        const align = (moveVec.x / mLen) * G.playerFacing.x + (moveVec.z / mLen) * G.playerFacing.z;
+        const dirSpeedMul = align >= 0 ? (0.94 + 0.06 * align) : (0.94 + 0.09 * align);
+        effSpeed *= dirSpeedMul;
+      }
+      targetVx = moveVec.x * effSpeed;
+      targetVz = moveVec.z * effSpeed;
+      const pushing = mLen > 0.1;
       const rate = pushing ? (airborne ? P.airAccel : P.accelRate) : P.decelRate;
       G.playerVel.x = expApproach(G.playerVel.x, targetVx, rate, dt);
       G.playerVel.z = expApproach(G.playerVel.z, targetVz, rate, dt);
@@ -340,16 +473,46 @@
     const kbDecay = Math.exp(-P.knockDecay * dt);
     G.playerKnockVel.multiplyScalar(kbDecay);
 
+    const prePKX = G.playerKnockVel.x;
+    const prePKZ = G.playerKnockVel.z;
+    const prePlayerKnock = Math.hypot(prePKX, prePKZ);
+
+    if (!airborne && G._stepDustCd <= 0) {
+      const curSpd = Math.hypot(G.playerVel.x, G.playerVel.z);
+      const reversing = G.dashTime <= 0 && curSpd > 3.5 && (G.playerVel.x * targetVx + G.playerVel.z * targetVz) < -3.5;
+      const skidding = prePlayerKnock > 4.0;
+      if ((reversing || skidding) && Gfx.spawnDustPuff) {
+        G._stepDustCd = 0.14;
+        Gfx.spawnDustPuff(G.playerPos, 3);
+      }
+    }
+
     const vel = G._moveScratch || (G._moveScratch = new THREE.Vector3());
     const totalVx = G.playerVel.x + G.playerKnockVel.x;
     const totalVz = G.playerVel.z + G.playerKnockVel.z;
     vel.set(totalVx, 0, totalVz);
     moveWithCollision(G, G.playerPos, vel, P.playerRadius, dt, true);
-    if (Math.abs(totalVx) > 0.02 && Math.abs(vel.x) < Math.abs(totalVx) * 0.5) {
+
+    const blockedX = Math.abs(totalVx) > 0.02 && Math.abs(vel.x) < Math.abs(totalVx) * 0.5;
+    const blockedZ = Math.abs(totalVz) > 0.02 && Math.abs(vel.z) < Math.abs(totalVz) * 0.5;
+    if ((blockedX || blockedZ) && prePlayerKnock >= 5.5 && G._playerWallSlamCd <= 0) {
+      G._playerWallSlamCd = 0.35;
+      let nx = blockedX ? -Math.sign(prePKX || totalVx) : 0;
+      let nz = blockedZ ? -Math.sign(prePKZ || totalVz) : 0;
+      const nLen = Math.hypot(nx, nz) || 1;
+      nx /= nLen;
+      nz /= nLen;
+      const wNorm = new THREE.Vector3(nx, 0, nz);
+      if (Gfx.spawnWallSlamVFX) Gfx.spawnWallSlamVFX(G.playerPos, wNorm, 0.9);
+      if (G.playerRig) Gfx.triggerImpactRecoil(G.playerRig, wNorm, G.playerRotY, 1.05, { blunt: true });
+      G.cameraShake = Math.max(G.cameraShake || 0, 0.18);
+    }
+
+    if (blockedX) {
       G.playerVel.x = 0;
       G.playerKnockVel.x = 0;
     }
-    if (Math.abs(totalVz) > 0.02 && Math.abs(vel.z) < Math.abs(totalVz) * 0.5) {
+    if (blockedZ) {
       G.playerVel.z = 0;
       G.playerKnockVel.z = 0;
     }
@@ -377,7 +540,13 @@
       G.playerRig.root.rotation.y = G.playerRotY;
       const horizSpeed = Math.hypot(G.playerVel.x, G.playerVel.z);
       Gfx.updateEntityAnimation(G.playerRig, horizSpeed, dt, {
+        velX: G.playerVel.x,
+        velZ: G.playerVel.z,
+        rotY: G.playerRotY,
+        knockSpeed: Math.hypot(G.playerKnockVel.x, G.playerKnockVel.z),
         dashing: G.dashTime > 0,
+        dashDirX: G.dashDir.x,
+        dashDirZ: G.dashDir.z,
         comboFlip: (G.comboStep % 2) === 1,
         airborne: nowAirborne,
         landSquash: G.landSquash || 0
@@ -395,6 +564,7 @@
     tryJump,
     drivePlanar,
     bodyRadius,
+    entityMass,
     isAirborne,
     updatePlayerPhysics
   };
